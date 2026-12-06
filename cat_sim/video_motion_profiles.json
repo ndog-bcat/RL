@@ -1,0 +1,158 @@
+{
+  "status": "measured_from_clean_videos_42_intervals",
+  "calibrated": false,
+  "source": "runs/cat_motion_analysis/summary.json (scripts/analyze_cat_motion.py); report: runs/cat_motion_analysis/REPORT.md",
+  "units": "simulator plane units (pivot rectangle 2.5 x 1.8), seconds, radians",
+  "overrides_video_speed_profiles": "pursuit caps here replace the older p90 caps from cat_sim/video_speed_profiles.json",
+  "small_sample": {
+    "reo": {
+      "lunges": 9,
+      "pursuit_segments": 12
+    },
+    "oz": {
+      "lunges": 15,
+      "pursuit_segments": 24
+    }
+  },
+  "cats": {
+    "reo": {
+      "applied_parameters": {
+        "pursuit_speed": 1.98,
+        "follow_speed": 1.98,
+        "cut_speed": 1.98,
+        "lunge_speed": 2.6,
+        "lunge_range_min": 0.45,
+        "lunge_range": 0.86,
+        "lunge_aim_tolerance": 0.785,
+        "lunge_velocity_tolerance": 0.785,
+        "lunge_duration_min": 0.42,
+        "lunge_duration_max": 0.8,
+        "lunge_lead_s": 0.0,
+        "lunge_lead_max": 0.4,
+        "lunge_aim_noise": 0.33,
+        "pursuit_effort_median": 1.02,
+        "pursuit_effort_sigma": 0.52,
+        "pursuit_toy_gain": 0.1,
+        "pursuit_toy_ref": 1.3,
+        "lunge_lead_long_probability": 0.22,
+        "lunge_lead_long_max": 1.0,
+        "lunge_push_off_max": 1.03,
+        "fov_half_angle": 1.047,
+        "occluders": [
+          [
+            0.7,
+            0.5,
+            0.1
+          ],
+          [
+            3.2,
+            0.5,
+            0.1
+          ],
+          [
+            3.2,
+            2.3,
+            0.1
+          ],
+          [
+            0.7,
+            2.3,
+            0.1
+          ]
+        ],
+        "look_turn_rate": 5.0,
+        "track_duration_min": 5.0,
+        "track_duration_max": 10.0,
+        "track_lunge_rate": 0.35
+      },
+      "basis": {
+        "pursuit_speed": "p90 of normal pursuit speed (lunges excluded); median 1.02",
+        "follow_cut": "no separate cap: measured caps did not differ by path type",
+        "lunge_speed": "median peak speed (p10-p90 1.8-3.4)",
+        "lunge_range": "p10-p90 toy distance at lunge onset, sampled per lunge (median 0.60)",
+        "aim": "45 deg gate; measured aim error median 47, p90 59 deg vs toy position at onset",
+        "duration": "p10 to ~p75 of time from onset to half-peak speed (median 0.60 s)",
+        "after_lunge": "pass 6, stop 3, re-track 0 of 9; braking unchanged (coast 1.23 s / 0.39 units median)",
+        "lead": "per-lunge lead 0-0.4 s; best-fit lead median 0.2 s, 5/9 launches rotated toward toy motion; 2/9 best-fit leads >=1.0 s -> long-lead mixture p=0.22, 0.4-1.0 s",
+        "noise": "19 deg residual scatter after lead (0.33 rad SD)",
+        "pursuit_effort": "lognormal per pursuit: median 1.02, sigma ln(p90/median)/1.28=0.52; toy speed gain 0.1/unit (frame-level: 0.71 at toy<0.5 -> 0.95 at toy>2.5), no distance term",
+        "push_off": "gate on facing the toy (45 deg); launch turns toward lead aim by <=59 deg (measured p90 aim error)",
+        "vision": "PRIOR, not fitted: 60 deg attention half-angle around head direction, toy hidden within 0.1 of a pivot. Sweep (FOV 40-110 deg, radius 0-0.1) left the matched metric nearly unchanged; with memory 0.65 s + search the cat re-finds the demo toy, so vision caused no stops there.",
+        "track_duration": "5-10 s (with track_lunge_rate 0.35/s) so sim pivot-entry -> stop-within-2s (lunges excluded) matches video: sim 11% vs 1/11=9%; demo toy path, 2x300 s x 3 speed profiles",
+        "track_lunge_rate": "0.35/s: 2 lunges in 5.7 s of close+facing pursuit (very small sample). Most video lunges start from waiting/observing, not pursuit."
+      }
+    },
+    "oz": {
+      "applied_parameters": {
+        "pursuit_speed": 1.97,
+        "follow_speed": 1.97,
+        "cut_speed": 1.97,
+        "lunge_speed": 2.0,
+        "lunge_range_min": 0.37,
+        "lunge_range": 0.75,
+        "lunge_aim_tolerance": 0.785,
+        "lunge_velocity_tolerance": 0.785,
+        "lunge_duration_min": 0.55,
+        "lunge_duration_max": 1.0,
+        "lunge_lead_s": 0.0,
+        "lunge_lead_max": 0.5,
+        "lunge_aim_noise": 0.09,
+        "pursuit_effort_median": 0.88,
+        "pursuit_effort_sigma": 0.63,
+        "pursuit_toy_gain": 0.1,
+        "pursuit_toy_ref": 1.3,
+        "lunge_lead_long_probability": 0.27,
+        "lunge_lead_long_max": 1.0,
+        "lunge_push_off_max": 1.03,
+        "fov_half_angle": 1.047,
+        "occluders": [
+          [
+            0.7,
+            0.5,
+            0.1
+          ],
+          [
+            3.2,
+            0.5,
+            0.1
+          ],
+          [
+            3.2,
+            2.3,
+            0.1
+          ],
+          [
+            0.7,
+            2.3,
+            0.1
+          ]
+        ],
+        "look_turn_rate": 5.0,
+        "track_duration_min": 5.0,
+        "track_duration_max": 10.0,
+        "track_lunge_rate": 0.35
+      },
+      "basis": {
+        "pursuit_speed": "p90 of normal pursuit speed (lunges excluded); median 0.88",
+        "follow_cut": "no separate cap: measured caps did not differ by path type",
+        "lunge_speed": "median peak speed (p10-p90 1.7-2.7)",
+        "lunge_range": "p10-p90 toy distance at lunge onset, sampled per lunge (median 0.47)",
+        "aim": "45 deg gate; measured aim error median 31, p90 59 deg vs toy position at onset",
+        "duration": "p10 to ~p75 of time from onset to half-peak speed (median 0.83 s)",
+        "after_lunge": "stop 8, pass 5, re-track 2 of 15; braking unchanged (coast 0.83 s / 0.57 units median)",
+        "lead": "per-lunge lead 0-0.5 s; best-fit lead median 0.2 s, 13/15 launches rotated toward toy motion; 4/15 best-fit leads >=1.0 s -> long-lead mixture p=0.27, 0.5-1.0 s",
+        "noise": "3 deg residual after lead (0.09 rad SD)",
+        "pursuit_effort": "lognormal per pursuit: median 0.88, sigma 0.63; toy speed gain 0.1/unit, no distance term",
+        "push_off": "gate on facing the toy (45 deg); launch turns toward lead aim by <=59 deg (measured p90 aim error)",
+        "vision": "PRIOR, not fitted: 60 deg attention half-angle around head direction, toy hidden within 0.1 of a pivot. Sweep (FOV 40-110 deg, radius 0-0.1) left the matched metric nearly unchanged; with memory 0.65 s + search the cat re-finds the demo toy, so vision caused no stops there.",
+        "track_duration": "5-10 s (with track_lunge_rate 0.35/s) so sim pivot-entry -> stop-within-2s (lunges excluded) matches video: sim 13% vs 3/21=14%; demo toy path, 2x300 s x 3 speed profiles",
+        "track_lunge_rate": "0.35/s: 4 lunges in 11.0 s of close+facing pursuit (very small sample). Most video lunges start from waiting/observing, not pursuit."
+      }
+    }
+  },
+  "not_applied": {
+    "strategy_choice": "Kept random by user decision. Observation only: toy >1.2x normal pursuit speed -> cat path 0.5-0.6 of toy path (cutting); similar speed -> ~1.07 (following).",
+    "braking": "Coast after lunge stays on shared braking=2.2; measured coast medians are listed in basis.after_lunge.",
+    "vision_calibration": "FOV angle and occluder radius are priors; the video metric does not constrain them because stops come from pursuit timers, not lost sight. An escape policy can exploit them, so keep them in domain randomization."
+  }
+}

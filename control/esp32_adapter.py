@@ -7,6 +7,11 @@ from requests import RequestException
 from .esp32_client import ESP32Client
 from .motor_controller import MotorCommand, MotorController, MotorState
 
+# Re-send an unchanged drive command this often. 0.3 s (~3.3 req/s) overloaded the ESP32
+# network stack (33% HTTP failures, 19% ping loss at 3 Hz vs 2% at 1 Hz, 2026-12-06), so keep
+# ~1.4 req/s while still leaving 0.6 s of the 1.5 s firmware watchdog (minus 0.2 s margin).
+KEEPALIVE_S = 0.7
+
 
 class ESP32Adapter:
     def __init__(self, controller: MotorController, client: ESP32Client, clock=monotonic):
@@ -24,7 +29,7 @@ class ESP32Adapter:
         try:
             if previous and previous.pwm and now - self._sent_at >= 1.5:
                 raise TimeoutError("Missed ESP32 motor watchdog deadline")
-            if command == previous and (not command.pwm or now - self._sent_at < 0.3):
+            if command == previous and (not command.pwm or now - self._sent_at < KEEPALIVE_S):
                 return command
             if command.pwm:
                 self.client.set_motor(command.pwm, command.direction)

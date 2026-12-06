@@ -8,6 +8,8 @@ import time
 import unittest
 from unittest.mock import patch
 
+from control.esp32_adapter import KEEPALIVE_S
+
 import cv2
 import numpy as np
 import requests
@@ -153,7 +155,7 @@ class RawPWMTests(unittest.TestCase):
     def test_keepalive_does_not_move_interval_start_ack(self):
         self.start_armed();self.apply(180)
         first=self.worker.snapshot()['applied_request_t_ack']
-        self.wait_for(lambda:self.worker.snapshot()['applied_t_ack']>first,timeout=.6)
+        self.wait_for(lambda:self.worker.snapshot()['applied_t_ack']>first,timeout=KEEPALIVE_S+.3)
         self.assertEqual(self.worker.snapshot()['applied_request_t_ack'],first)
     def test_camera_failure_stops_and_ends_worker(self):
         client=self.start_armed();self.apply(180)
@@ -278,6 +280,21 @@ class RawPWMTests(unittest.TestCase):
                                     applied_request_id=0,applied_action=0),motor)
                 self.assertEqual(motor.calls,[])
                 self.assertIsNone(p.reboot_resume_at)
+
+    def test_reboot_countdown_not_rescheduled_while_resume_is_pending(self):
+        log=MemoryLog()
+        motor=type('M',(),{})();motor.end=threading.Event();motor.calls=[]
+        motor.resume_after_reboot=lambda gen:motor.calls.append(gen) or True
+        p=SweepProgress([dict(action=180,pwm=180,direction=1,duration_s=5.,kind='drive')],
+                        log,reboot_resume_delay_s=5.)
+        hold=dict(state='REBOOT_HOLD',recovery_id=3,hold_reason_code='BOARD_REBOOT')
+        p.tick(10.,hold,motor);p.tick(15.,hold,motor)
+        self.assertEqual(motor.calls,[3])
+        for t in (15.01,15.1,30.):p.tick(t,hold,motor)  # worker still verifying
+        self.assertEqual(motor.calls,[3])
+        self.assertEqual(sum(r['event']=='automatic_reboot_resume_scheduled' for r in log.rows),1)
+        p.tick(31.,dict(hold,recovery_id=4),motor)  # verification failed: new hold
+        self.assertEqual(p.reboot_resume_at,36.)
 
     def test_manual_policy_never_auto_resumes_reboot(self):
         log=MemoryLog()

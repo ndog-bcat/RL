@@ -23,7 +23,10 @@ def video_config(cat, *, profile_path=None):
     # the simulated body. Never use a noisy detector box as body dimensions.
     body_length=(x2-x1)/ref_w*view_w/scale_x
     body_width=(y2-y1)/ref_h*view_h/scale_y
-    return replace(CatConfig(),**profile['applied_parameters'],observation_spots=spots,
+    # Later measurement (42-interval motion analysis) overrides the older caps.
+    measured=json.loads(Path(__file__).with_name('video_motion_profiles.json').read_text(encoding='utf-8'))
+    params={**profile['applied_parameters'],**measured['cats'][cat]['applied_parameters']}
+    return replace(CatConfig(),**params,observation_spots=spots,
                    observation_weights=tuple(preferences.values()),observation_labels=labels,
                    body_length=body_length,body_width=body_width)
 

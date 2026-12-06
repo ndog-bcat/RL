@@ -1,0 +1,5 @@
+# Reinforcement-learning stack (install on top of requirements.txt + requirements-cuda.txt)
+# Versions pinned to what was installed in the rl_proj env on 2026-12-07.
+gymnasium==1.4.0
+tensorboard==2.22.0
+matplotlib==3.11.2

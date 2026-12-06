@@ -7,6 +7,7 @@ import time
 
 import cv2
 
+from control.esp32_adapter import KEEPALIVE_S
 from control.esp32_client import ESP32_IP
 from .alerts import OperatorAlerts, SoundPlayer
 from .camera import CameraWorker
@@ -51,6 +52,7 @@ class SweepProgress:
         # None keeps the original policy: an ESP reboot waits for the operator's R.
         self.reboot_resume_delay_s = reboot_resume_delay_s
         self.reboot_resume_at = self.reboot_generation = None
+        self.reboot_requested_generation = None
         self.reboot_resumes = 0
         self.index = -1
         self.request_id = 0
@@ -122,6 +124,10 @@ class SweepProgress:
             self.reboot_resume_at = None
             return
         generation = status['recovery_id']
+        if generation == self.reboot_requested_generation:
+            # Resume already requested; the worker has not left REBOOT_HOLD yet.
+            # A failed verification re-enters a hold with a new recovery_id.
+            return
         if self.reboot_resume_at is None or self.reboot_generation != generation:
             self.reboot_generation = generation
             self.reboot_resume_at = now + self.reboot_resume_delay_s
@@ -132,6 +138,7 @@ class SweepProgress:
             return
         self.reboot_resume_at = None
         if motor.resume_after_reboot(generation):
+            self.reboot_requested_generation = generation
             # Same bookkeeping as the operator's R: EN was a deliberate reset.
             self.retries[self.index] = 0
             self.retry_hold = False
@@ -286,8 +293,8 @@ def main():
                         help='Seconds after a verified ESP reboot (EN press) before resuming without R')
     parser.add_argument('--manual-reboot-resume',action='store_true',
                         help='Keep the old policy: an ESP reboot waits for R')
-    parser.add_argument('--en-alert-after',type=float,default=5.,
-                        help='Seconds of lost communication before asking for the EN button')
+    parser.add_argument('--en-alert-after',type=float,default=30.,
+                        help='Seconds of lost communication before asking for EN (firmware self-recovery takes up to ~25s)')
     parser.add_argument('--no-voice',action='store_true',help='Beep only; no spoken alerts')
     parser.add_argument('--silent',action='store_true',help='No alert sounds (banner and console only)')
     args=parser.parse_args()
@@ -311,7 +318,7 @@ def main():
         camera_delay_offset_s=0.,action_encoding='signed_pwm',drive_pwm_range=[180,255],
         action_values=sorted({s['action'] for s in schedule}),pwm_levels=levels,schedule=schedule,
         reverse_stop_ack=True,reverse_delay_s=REVERSE_DELAY_S,require_pivots=False,
-        communication_policy=dict(watchdog_s=WATCHDOG_S,margin_s=WATCHDOG_MARGIN_S,
+        communication_policy=dict(keepalive_s=KEEPALIVE_S,watchdog_s=WATCHDOG_S,margin_s=WATCHDOG_MARGIN_S,
             request_budget_s=REQUEST_BUDGET_S,slow_request_s=SLOW_REQUEST_S,
             stop_request_budget_s=STOP_REQUEST_BUDGET_S,episode_preserving_recovery=True,
             recovery_probe_interval_s=.5,automatic_interval_retries=2,

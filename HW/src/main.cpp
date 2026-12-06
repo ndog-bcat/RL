@@ -2,8 +2,10 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <esp_system.h>
+#include <esp_attr.h>
 #include "wifi_secrets.h"
 #include "reversal_guard.h"
+#include "link_watchdog.h"
 
 constexpr int MOTOR_A = 25;
 constexpr int MOTOR_B = 26;
@@ -26,6 +28,34 @@ unsigned long pressStart = 0;
 int appliedSpeed = -1;
 int appliedDirection = 1;
 ReversalGuard motorOutput;
+LinkWatchdog linkGuard;
+
+// Wi-Fi diagnostics, updated from the network event task.
+volatile uint32_t wifiDisconnects = 0;
+volatile uint32_t wifiLastReason = 0;
+volatile uint32_t wifiLastDisconnectMs = 0;
+volatile uint32_t wifiGotIpCount = 0;
+
+// Survives ESP.restart() (not power-on/EN) so the next boot can report why it restarted.
+constexpr uint32_t PERSIST_MAGIC = 0x4C4E4B31;  // "LNK1"
+RTC_NOINIT_ATTR uint32_t persistMagic;
+RTC_NOINIT_ATTR uint32_t persistCause;
+RTC_NOINIT_ATTR uint32_t persistSelfRestarts;
+RTC_NOINIT_ATTR uint32_t persistDisconnects;
+RTC_NOINIT_ATTR uint32_t persistLastReason;
+RTC_NOINIT_ATTR uint32_t persistReconnects;
+RTC_NOINIT_ATTR uint32_t persistGaps;
+RTC_NOINIT_ATTR uint32_t persistMinFreeHeap;
+RTC_NOINIT_ATTR uint32_t persistUptimeMs;
+RestartCause bootCause = RestartCause::None;
+uint32_t selfRestarts = 0;      // consecutive self-restarts without a power-on/EN reset
+uint32_t prevDisconnects = 0;   // previous boot's counters, valid only after a self-restart
+uint32_t prevLastReason = 0;
+uint32_t prevReconnects = 0;
+uint32_t prevGaps = 0;
+uint32_t prevMinFreeHeap = 0;
+uint32_t prevUptimeMs = 0;
+bool gapLogged = false;
 
 const char* resetReasonName(esp_reset_reason_t reason) {
     switch (reason) {
@@ -80,6 +110,7 @@ bool parsePwm(const String& input, int& result) {
 }
 
 void handleMotorCommand() {
+    linkGuard.onHttp(millis());
     if (!server.hasArg("speed") || !server.hasArg("dir")) {
         server.send(400, "text/plain", "Missing args");
         return;
@@ -107,6 +138,7 @@ void handleMotorCommand() {
 }
 
 void handleStatus() {
+    linkGuard.onHttp(millis());
     String output = "{";
     output += "\"boot_id\":\"" + bootId + "\",";
     output += "\"uptime_ms\":" + String(millis()) + ",";
@@ -119,7 +151,31 @@ void handleStatus() {
     output += "\"reverse_delay_ms\":" + String(REVERSE_COAST_MS) + ",";
     output += "\"remote_mode\":" + String(remoteMode ? "true" : "false") + ",";
     output += "\"command_age_ms\":" +
-        String(remoteMode ? (long)(millis() - lastCommand) : -1L);
+        String(remoteMode ? (long)(millis() - lastCommand) : -1L) + ",";
+    output += "\"wifi_disconnects\":" + String(wifiDisconnects) + ",";
+    output += "\"wifi_last_reason\":" + String(wifiLastReason) + ",";
+    output += "\"wifi_last_disconnect_ms\":" + String(wifiLastDisconnectMs) + ",";
+    output += "\"wifi_got_ip_count\":" + String(wifiGotIpCount) + ",";
+    output += "\"link_reconnects\":" + String(linkGuard.reconnectCount()) + ",";
+    output += "\"self_restart_cause\":\"" + String(restartCauseName(bootCause)) + "\",";
+    output += "\"self_restarts\":" + String(selfRestarts) + ",";
+    output += "\"prev_wifi_disconnects\":" + String(prevDisconnects) + ",";
+    output += "\"prev_wifi_last_reason\":" + String(prevLastReason) + ",";
+    output += "\"prev_link_reconnects\":" + String(prevReconnects) + ",";
+    output += "\"link_gaps\":" + String(linkGuard.gapCount()) + ",";
+    output += "\"prev_link_gaps\":" + String(prevGaps) + ",";
+    // Memory: a slow decline across a session would point to a leak in the HTTP/Wi-Fi path.
+    output += "\"free_heap\":" + String(ESP.getFreeHeap()) + ",";
+    output += "\"min_free_heap\":" + String(ESP.getMinFreeHeap()) + ",";
+    output += "\"max_alloc_heap\":" + String(ESP.getMaxAllocHeap()) + ",";
+    output += "\"prev_min_free_heap\":" + String(prevMinFreeHeap) + ",";
+    output += "\"prev_uptime_ms\":" + String(prevUptimeMs) + ",";
+    output += "\"link_watchdog\":{\"silence_reconnect_ms\":" + String(HTTP_SILENCE_RECONNECT_MS) +
+        ",\"reconnect_grace_ms\":" + String(RECONNECT_GRACE_MS) +
+        ",\"wifi_down_restart_ms\":" + String(WIFI_DOWN_RESTART_MS) +
+        ",\"gap_ms\":" + String(GAP_MS) +
+        ",\"flap_window_ms\":" + String(FLAP_WINDOW_MS) +
+        ",\"flap_restart_ms\":" + String(FLAP_RESTART_MS) + "}";
     output += "}";
     server.send(200, "application/json", output);
 }
@@ -146,7 +202,86 @@ void handleButton() {
         speed = speedLevels[speedIndex];
     }
     remoteMode = false;
+    linkGuard.onLocalControl();
     setMotor(speed, direction);
+}
+
+void onWifiEvent(arduino_event_id_t event, arduino_event_info_t info) {
+    if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
+        wifiDisconnects = wifiDisconnects + 1;
+        wifiLastReason = info.wifi_sta_disconnected.reason;
+        wifiLastDisconnectMs = millis();
+        Serial.printf("T=%lu WIFI_DISCONNECTED reason=%u rssi=%d count=%lu\n",
+                      millis(), (unsigned)info.wifi_sta_disconnected.reason,
+                      (int)info.wifi_sta_disconnected.rssi, (unsigned long)wifiDisconnects);
+    } else if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
+        wifiGotIpCount = wifiGotIpCount + 1;
+        Serial.printf("T=%lu WIFI_GOT_IP %s\n", millis(), WiFi.localIP().toString().c_str());
+    }
+}
+
+void loadPersistedLinkState() {
+    bool restartedByUs = esp_reset_reason() == ESP_RST_SW && persistMagic == PERSIST_MAGIC;
+    if (restartedByUs) {
+        bootCause = (RestartCause)persistCause;
+        selfRestarts = persistSelfRestarts;
+        prevDisconnects = persistDisconnects;
+        prevLastReason = persistLastReason;
+        prevReconnects = persistReconnects;
+        prevGaps = persistGaps;
+        prevMinFreeHeap = persistMinFreeHeap;
+        prevUptimeMs = persistUptimeMs;
+    }
+    persistMagic = 0;  // Consumed; a later power-on/EN must not reuse stale values.
+}
+
+void selfRestart(RestartCause cause) {
+    stopMotor();
+    persistMagic = PERSIST_MAGIC;
+    persistCause = (uint32_t)cause;
+    persistSelfRestarts = selfRestarts + 1;
+    persistDisconnects = wifiDisconnects;
+    persistLastReason = wifiLastReason;
+    persistReconnects = linkGuard.reconnectCount();
+    persistGaps = linkGuard.gapCount();
+    persistMinFreeHeap = ESP.getMinFreeHeap();
+    persistUptimeMs = millis();
+    Serial.printf("T=%lu SELF_RESTART cause=%s silence_ms=%lu wifi_down_ms=%lu gaps=%lu "
+                  "free_heap=%lu min_free_heap=%lu\n", millis(),
+                  restartCauseName(cause), (unsigned long)linkGuard.httpSilenceMs(millis()),
+                  (unsigned long)linkGuard.wifiDownMs(millis()),
+                  (unsigned long)linkGuard.gapCount(), (unsigned long)ESP.getFreeHeap(),
+                  (unsigned long)ESP.getMinFreeHeap());
+    Serial.flush();
+    delay(50);
+    ESP.restart();
+}
+
+void serviceLink() {
+    uint32_t now = millis();
+    bool localDriving = !remoteMode && motorOutput.pwm() > 0;
+    LinkAction action = linkGuard.update(now, WiFi.status() == WL_CONNECTED, localDriving);
+    if (linkGuard.gapInProgress() != gapLogged) {
+        gapLogged = linkGuard.gapInProgress();
+        if (gapLogged) {
+            Serial.printf("T=%lu HTTP_GAP_START wifi=%d rssi=%d free_heap=%lu\n", now,
+                          (int)WiFi.status(), (int)WiFi.RSSI(), (unsigned long)ESP.getFreeHeap());
+        } else if (action != LinkAction::Restart) {
+            Serial.printf("T=%lu HTTP_GAP_END gaps=%lu\n", now, (unsigned long)linkGuard.gapCount());
+        }
+    }
+    switch (action) {
+        case LinkAction::Reconnect:
+            Serial.printf("T=%lu LINK_RECONNECT silence_ms=%lu\n", now,
+                          (unsigned long)linkGuard.httpSilenceMs(now));
+            WiFi.reconnect();
+            break;
+        case LinkAction::Restart:
+            selfRestart(linkGuard.restartCause());
+            break;
+        default:
+            break;
+    }
 }
 
 void setup() {
@@ -159,9 +294,12 @@ void setup() {
     stopMotor();
 
     bootId = String(esp_random(), HEX);
-    Serial.printf("BOOT_ID=%s RESET=%s\n", bootId.c_str(),
-                  resetReasonName(esp_reset_reason()));
+    loadPersistedLinkState();
+    Serial.printf("BOOT_ID=%s RESET=%s SELF_RESTART=%s COUNT=%lu\n", bootId.c_str(),
+                  resetReasonName(esp_reset_reason()), restartCauseName(bootCause),
+                  (unsigned long)selfRestarts);
 
+    WiFi.onEvent(onWifiEvent);
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
@@ -183,6 +321,7 @@ void setup() {
     server.on("/motor", HTTP_GET, handleMotorCommand);
     server.on("/status", HTTP_GET, handleStatus);
     server.on("/stop", HTTP_GET, []() {
+        linkGuard.onHttp(millis());
         stopMotor();
         server.send(200, "text/plain", "STOP");
     });
@@ -194,6 +333,7 @@ void loop() {
     updateMotor();
     server.handleClient();
     handleButton();
+    serviceLink();
     if (remoteMode && millis() - lastCommand > TIMEOUT_MS) {
         stopMotor();
     }

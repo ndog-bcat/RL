@@ -45,3 +45,6 @@ clean_videos/
 # Media
 *.avi
 *.mp4
+
+# Small curated clips meant to be shared (see media/README.md)
+!media/*.mp4

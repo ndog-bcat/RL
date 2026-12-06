@@ -3,6 +3,7 @@ import threading
 
 import requests
 
+from control.esp32_adapter import KEEPALIVE_S
 from control.esp32_client import ESP32_IP
 from .config import clock
 from .motor import MeasuredClient, CONTROL_FIELDS, BoardRebootError, CommandCancelled
@@ -289,7 +290,7 @@ class RawPWMMotorWorker(threading.Thread):
                             self.applied_request_t_ack = client.last_ack_time
                             last_sent = clock()
                             self.state = 'RUNNING' if desired else 'STOPPED'
-                        elif desired and clock()-last_sent >= .3:
+                        elif desired and clock()-last_sent >= KEEPALIVE_S:
                             if self._cancel_motor():
                                 continue
                             client.set_motor(abs(desired), 1 if desired > 0 else -1)
