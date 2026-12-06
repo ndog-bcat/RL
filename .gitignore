@@ -31,3 +31,17 @@ clean_videos/
 /HW/.vscode/
 /HW/include/wifi_secrets.h
 /HW/original_flash.bin
+
+# Large local data: images, recordings, CVAT exports (kept on disk, not in git)
+/datasets/
+/img_dataset/image/
+/img_dataset/image_v2/
+
+# Model weights
+*.pt
+*.pth
+*.onnx
+
+# Media
+*.avi
+*.mp4
