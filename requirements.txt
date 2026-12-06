@@ -1,3 +1,4 @@
 opencv-python
 esptool
 requests
+ultralytics==8.4.208

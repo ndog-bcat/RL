@@ -1,0 +1,13 @@
+{
+  "motor_config": {
+    "min_pwm": 180,
+    "start_pwm": 180,
+    "max_pwm": 255,
+    "start_duration": 0.0,
+    "reverse_delay": 0.2,
+    "forward_min_pwm": 180,
+    "reverse_min_pwm": 180
+  },
+  "source": "Signed PWM action contract requested 2026-12-05; recorded signed-PWM sweeps 180..255",
+  "note": "Action 0 stops; signed integer PWM +/-180..255 is used directly. Direction changes require at least 200ms output zero. No startup boost. These are control rules, not a guarantee of motion at every PWM or an electrical safety certification."
+}

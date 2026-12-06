@@ -1,0 +1,19 @@
+{
+  "status": "user_photo_preference_prior",
+  "calibrated": false,
+  "coordinate_basis": "Manual approximate photo locations mapped to the existing simulation pivot plane. Elevated sofa/platform positions are 2D proxies, not true floor projections.",
+  "weight_basis": "User said photo 4 is the main observation area. Weight 4 versus 1 is an adjustable initial preference, not measured visit frequency.",
+  "return_probability": "Unchanged: 0.55 chooses a return; weights below only choose its destination.",
+  "spots": {
+    "tower_round": {"label": "캣타워 아래 원형 자리", "position": [3.699, 1.847], "surface": "raised_platform", "reference": "latest photo 4: reo; latest photo 2: oz"},
+    "tower_floor": {"label": "원형 자리 바로 아래 바닥", "position": [3.609, 2.177], "surface": "floor", "reference": "latest photos 1 and 4: oz"},
+    "sofa_left": {"label": "소파 왼쪽 관찰 자리", "position": [1.509, 2.823], "surface": "sofa", "reference": "earlier clean_video_3 photo: reo"},
+    "sofa_center": {"label": "소파 가운데 관찰 자리", "position": [2.072, 2.768], "surface": "sofa", "reference": "earlier clean_video_6 photo and latest photo 2: reo"},
+    "sofa_right": {"label": "소파 오른쪽 캣타워 옆", "position": [3.762, 2.596], "surface": "sofa", "reference": "latest photos 1 and 3: reo"},
+    "air_purifier": {"label": "왼쪽 위 공기청정기 옆", "position": [1.580, 0.324], "surface": "floor", "reference": "earlier clean_video_6 photo: oz"}
+  },
+  "cats": {
+    "reo": {"tower_round": 4, "sofa_left": 1, "sofa_center": 1, "sofa_right": 1},
+    "oz": {"tower_floor": 4, "tower_round": 1, "air_purifier": 1}
+  }
+}

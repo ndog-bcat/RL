@@ -1,0 +1,112 @@
+{
+  "calibrated": false,
+  "status": "partial_video_speed_profile",
+  "units": "simulation plane units / second; horizontal pivot span=2.5, vertical span=1.8",
+  "source": "C:\\Users\\admin\\workspace\\RL\\runs\\cat_speed\\speed_estimates.json",
+  "keypoints_used": false,
+  "cats": {
+    "reo": {
+      "applied_parameters": {
+        "pursuit_speed": 2.328550325966489,
+        "follow_speed": 2.328550325966489,
+        "cut_speed": 2.328550325966489
+      },
+      "observed_speed_distributions": {
+        "close": {
+          "n": 60,
+          "median": 1.1785516311276218,
+          "p10": 0.7138256078020552,
+          "p90": 2.328550325966489,
+          "clips": 2
+        },
+        "lunge": {
+          "n": 9,
+          "median": 0.9648232409626937,
+          "p10": 0.583681498886552,
+          "p90": 1.3326974923677903,
+          "clips": 2
+        },
+        "coast": {
+          "n": 25,
+          "median": 2.4154556472541513,
+          "p10": 1.167167018233084,
+          "p90": 6.1526026974622585,
+          "clips": 2
+        },
+        "return": {
+          "n": 15,
+          "median": 0.8774007727218351,
+          "p10": 0.5678110649138661,
+          "p90": 1.4053483683237409,
+          "clips": 2
+        }
+      },
+      "missing_or_unapplied": [
+        "acceleration",
+        "braking",
+        "lunge_speed",
+        "return_speed",
+        "lateral_acceleration",
+        "turn_rate"
+      ],
+      "cut_source": "fallback: same cat close pursuit",
+      "reason": "Only pursuit caps applied. Sparse/transient lunge/coast/return data retained as observations, not trustworthy motor limits."
+    },
+    "oz": {
+      "applied_parameters": {
+        "pursuit_speed": 2.7159427098367828,
+        "follow_speed": 1.581339834295607,
+        "cut_speed": 2.7159427098367828
+      },
+      "observed_speed_distributions": {
+        "close": {
+          "n": 70,
+          "median": 0.831669402159513,
+          "p10": 0.34139198154543093,
+          "p90": 1.581339834295607,
+          "clips": 1
+        },
+        "cut": {
+          "n": 109,
+          "median": 1.4816678243788914,
+          "p10": 0.7978223686119272,
+          "p90": 2.7159427098367828,
+          "clips": 2
+        },
+        "lunge": {
+          "n": 19,
+          "median": 1.7408035198933571,
+          "p10": 1.449150944872735,
+          "p90": 2.2711559215622974,
+          "clips": 2
+        },
+        "coast": {
+          "n": 10,
+          "median": 1.2982862298708542,
+          "p10": 0.7589241548844625,
+          "p90": 1.5879341840297083,
+          "clips": 2
+        }
+      },
+      "missing_or_unapplied": [
+        "acceleration",
+        "braking",
+        "lunge_speed",
+        "return_speed",
+        "lateral_acceleration",
+        "turn_rate"
+      ],
+      "cut_source": "cut clips",
+      "reason": "Only pursuit caps applied. Sparse/transient lunge/coast/return data retained as observations, not trustworthy motor limits."
+    }
+  },
+  "caveats": [
+    "Manual approximate pivot positions and behavior window boundaries.",
+    "Not metric: actual floor dimensions unknown.",
+    "BBox center is elevated/deforms with pose; projection has parallax and jitter.",
+    "Clips and frames are correlated; n is not independent trial count.",
+    "No paired toy-speed measurement or fitted strategy-choice probabilities.",
+    "Sparse lunge/coast/return windows are descriptive; do not auto-fit braking or acceleration from these alone."
+  ],
+  "interpretation": "Statistical speed fitting, not learned behavior dynamics or transfer validation."
+}

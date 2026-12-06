@@ -1,0 +1,12 @@
+{
+  "source": "User screenshot codex-clipboard-9df1587e-a772-49db-a8f5-643fefa85d1f.png",
+  "reference_screen_size": [1840, 1028],
+  "measurement": "Manual approximate visible head/body bounds, tail excluded. Uses the entire attached screen, including the player overlay. No pivot normalization.",
+  "calibrated": false,
+  "simulation_viewport": [640, 480],
+  "simulation_pixels_per_unit": [140, 116],
+  "cats": {
+    "reo": {"body_box_pixels": [1180, 475, 1344, 550]},
+    "oz": {"body_box_pixels": [1170, 618, 1300, 690]}
+  }
+}

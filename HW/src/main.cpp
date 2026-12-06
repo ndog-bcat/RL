@@ -3,12 +3,12 @@
 #include <WebServer.h>
 #include <esp_system.h>
 #include "wifi_secrets.h"
+#include "reversal_guard.h"
 
 constexpr int MOTOR_A = 25;
 constexpr int MOTOR_B = 26;
 constexpr int BUTTON = 27;
 constexpr unsigned long TIMEOUT_MS = 1500;
-
 WebServer server(80);
 String bootId;
 int speed = 0;
@@ -25,6 +25,7 @@ unsigned long pressStart = 0;
 
 int appliedSpeed = -1;
 int appliedDirection = 1;
+ReversalGuard motorOutput;
 
 const char* resetReasonName(esp_reset_reason_t reason) {
     switch (reason) {
@@ -41,8 +42,10 @@ const char* resetReasonName(esp_reset_reason_t reason) {
     }
 }
 
-void setMotor(int pwm, int dir) {
-    pwm = constrain(pwm, 0, 255);
+void updateMotor() {
+    motorOutput.update(millis());
+    int pwm = motorOutput.pwm();
+    int dir = motorOutput.direction();
     if (pwm == appliedSpeed && (pwm == 0 || dir == appliedDirection)) {
         return; // 같은 명령의 재전송은 PWM을 끊지 않음
     }
@@ -54,6 +57,11 @@ void setMotor(int pwm, int dir) {
     }
     appliedSpeed = pwm;
     appliedDirection = dir;
+}
+
+void setMotor(int pwm, int dir) {
+    motorOutput.request(constrain(pwm, 0, 255), dir, millis());
+    updateMotor();
 }
 
 void stopMotor() {
@@ -87,6 +95,12 @@ void handleMotorCommand() {
     speed = requestedSpeed;
     direction = d.toInt();
     setMotor(speed, direction);
+    // Preserve the existing API: OK means the requested PWM was applied,
+    // not merely queued. Button reversals are serviced without this wait.
+    while (motorOutput.pending()) {
+        updateMotor();
+        delay(1);
+    }
     remoteMode = speed > 0;
     lastCommand = millis();
     server.send(200, "text/plain", "OK");
@@ -99,8 +113,10 @@ void handleStatus() {
     output += "\"reset_reason\":\"" + String(resetReasonName(esp_reset_reason())) + "\",";
     output += "\"wifi_status\":" + String((int)WiFi.status()) + ",";
     output += "\"wifi_rssi_dbm\":" + String(WiFi.RSSI()) + ",";
-    output += "\"motor_pwm\":" + String(speed) + ",";
-    output += "\"motor_dir\":" + String(direction) + ",";
+    output += "\"motor_pwm\":" + String(motorOutput.pwm()) + ",";
+    output += "\"motor_dir\":" + String(motorOutput.direction()) + ",";
+    output += "\"reverse_pending\":" + String(motorOutput.pending() ? "true" : "false") + ",";
+    output += "\"reverse_delay_ms\":" + String(REVERSE_COAST_MS) + ",";
     output += "\"remote_mode\":" + String(remoteMode ? "true" : "false") + ",";
     output += "\"command_age_ms\":" +
         String(remoteMode ? (long)(millis() - lastCommand) : -1L);
@@ -149,6 +165,7 @@ void setup() {
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    WiFi.setSleep(false);
     Serial.print("Connecting to SSID: ");
     Serial.println(WIFI_SSID);
 
@@ -174,10 +191,12 @@ void setup() {
 }
 
 void loop() {
+    updateMotor();
     server.handleClient();
     handleButton();
     if (remoteMode && millis() - lastCommand > TIMEOUT_MS) {
         stopMotor();
     }
+    updateMotor();
     delay(1);
 }
