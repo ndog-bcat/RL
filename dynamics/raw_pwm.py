@@ -12,6 +12,7 @@ RAW_CONTROL_FIELDS = CONTROL_FIELDS + ['request_id', 'applied_request_id', 'appl
     'hold_reason_code', 'resume_attempt_id']
 REVERSE_DELAY_S = .2
 INTERVAL_RETRY_LIMIT = 'INTERVAL_RETRY_LIMIT'
+REBOOT_RESUME = 'reboot'  # resume_automatic marker for an EN-reset recovery
 WAITING_STATES = frozenset(('COMM_UNAVAILABLE', 'REBOOT_HOLD', 'CONTROL_HOLD', 'HOLD'))
 
 
@@ -83,6 +84,20 @@ class RawPWMMotorWorker(threading.Thread):
                 return False
             self.resume_requested = True
             self.resume_automatic = automatic
+            self.resume_expected_recovery = expected_recovery_id
+            return True
+
+    def resume_after_reboot(self, expected_recovery_id):
+        """Replace the operator's R after an EN reset: adopt the new boot only from
+        the same REBOOT_HOLD generation. Recovery still verifies output zero; the
+        sweep manager must issue a fresh request before anything drives."""
+        with self.lock:
+            if self.user_aborted or self.end.is_set():
+                return False
+            if self.state != 'REBOOT_HOLD' or self.recovery_id != expected_recovery_id:
+                return False
+            self.resume_requested = True
+            self.resume_automatic = REBOOT_RESUME
             self.resume_expected_recovery = expected_recovery_id
             return True
 
@@ -196,11 +211,17 @@ class RawPWMMotorWorker(threading.Thread):
                             raise RuntimeError('Camera/GUI recording heartbeat lost')
                         if hold:
                             self._enter_wait(client, 'HOLD', hold, hold_code)
-                        if resume and automatic and (self.state != 'HOLD'
-                                or self.hold_reason_code != INTERVAL_RETRY_LIMIT
-                                or self.recovery_id != expected_recovery):
-                            resume = False
-                            self._event('automatic_resume_cancelled',reason='Hold state changed')
+                        if resume and automatic:
+                            if automatic == REBOOT_RESUME:
+                                valid = self.state == 'REBOOT_HOLD'
+                            else:
+                                valid = (self.state == 'HOLD'
+                                         and self.hold_reason_code == INTERVAL_RETRY_LIMIT)
+                            if not valid or self.recovery_id != expected_recovery:
+                                resume = False
+                                self._event('automatic_resume_cancelled',reason='Hold state changed')
+                            elif automatic == REBOOT_RESUME:
+                                self._event('automatic_reboot_resume')
                         if self.state in WAITING_STATES:
                             # Stop takes precedence over diagnostic evidence in a held state.
                             if self.state != 'COMM_UNAVAILABLE' and not self._safety_stop_attempted:

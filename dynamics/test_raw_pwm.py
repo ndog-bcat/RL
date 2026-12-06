@@ -215,6 +215,79 @@ class RawPWMTests(unittest.TestCase):
         self.assertTrue(self.worker.snapshot()['awaiting_fresh_request'])
         self.apply(225)
 
+    def test_reboot_resume_only_from_matching_reboot_hold(self):
+        w=self.worker
+        w.state='REBOOT_HOLD';w.recovery_id=4
+        self.assertFalse(w.resume_after_reboot(3))
+        self.assertTrue(w.resume_after_reboot(4))
+        for state in ('COMM_UNAVAILABLE','CONTROL_HOLD','HOLD','STOPPED'):
+            w.state=state
+            self.assertFalse(w.resume_after_reboot(4),state)
+        w.state='REBOOT_HOLD';w.abort()
+        self.assertFalse(w.resume_after_reboot(4))
+
+    def test_en_reset_resumes_and_remeasures_without_user_r(self):
+        client=self.start_armed()
+        progress=SweepProgress([dict(action=180,pwm=180,direction=1,duration_s=.1,kind='drive')],
+                               self.events,max_retries=1,reboot_resume_delay_s=.05)
+        failed=[False]
+        original=client.set_motor
+        def set_motor(pwm,direction):
+            if not failed[0]:
+                failed[0]=True
+                client.fail_next=requests.ReadTimeout('lost ACK')
+                client.recovery_error=BoardRebootError('ESP32 reboot detected')
+            return original(pwm,direction)
+        client.set_motor=set_motor
+        deadline=clock()+3.;completed=False;saw_hold=False
+        while clock()<deadline:
+            self.worker.heartbeat(clock());status=self.worker.snapshot()
+            saw_hold|=status['state']=='REBOOT_HOLD'
+            completed=progress.tick(clock(),status,self.worker)
+            if completed:break
+            time.sleep(.005)
+        self.assertTrue(completed,self.worker.snapshot())
+        self.assertTrue(saw_hold)
+        self.assertEqual(progress.reboot_resumes,1)
+        self.assertEqual(progress.valid_intervals,[0])
+        events=[e['event'] for e in self.events.rows]
+        self.assertIn('automatic_reboot_resume_scheduled',events)
+        self.assertNotIn('user_resume',events)
+        motors=[c for c in client.calls if c[0]=='motor']
+        self.assertEqual(len(motors),2)  # failed attempt + fresh remeasurement only
+
+    def test_reboot_countdown_is_cancelled_by_abort_or_state_change(self):
+        for change in ('abort','recovered'):
+            with self.subTest(change=change):
+                log=MemoryLog()
+                motor=type('M',(),{})();motor.end=threading.Event();motor.calls=[]
+                motor.resume_after_reboot=lambda gen:motor.calls.append(gen) or True
+                motor.request_action=lambda action:1
+                motor.hold=lambda *args,**kwargs:None
+                p=SweepProgress([dict(action=180,pwm=180,direction=1,duration_s=5.,kind='drive')],
+                                log,reboot_resume_delay_s=5.)
+                hold=dict(state='REBOOT_HOLD',recovery_id=1,hold_reason_code='BOARD_REBOOT')
+                p.tick(10.,hold,motor)
+                self.assertEqual(p.reboot_resume_at,15.)
+                if change=='abort':
+                    motor.end.set();p.tick(20.,hold,motor)
+                else:
+                    p.tick(12.,dict(hold,state='STOPPED',awaiting_fresh_request=True,applied_known=True,
+                                    applied_request_id=0,applied_action=0),motor)
+                    p.tick(20.,dict(hold,state='STOPPED',awaiting_fresh_request=True,applied_known=True,
+                                    applied_request_id=0,applied_action=0),motor)
+                self.assertEqual(motor.calls,[])
+                self.assertIsNone(p.reboot_resume_at)
+
+    def test_manual_policy_never_auto_resumes_reboot(self):
+        log=MemoryLog()
+        motor=type('M',(),{})();motor.end=threading.Event()
+        motor.resume_after_reboot=lambda gen:self.fail('must not auto resume')
+        p=SweepProgress([dict(action=180,pwm=180,direction=1,duration_s=5.,kind='drive')],log)
+        hold=dict(state='REBOOT_HOLD',recovery_id=1,hold_reason_code='BOARD_REBOOT')
+        p.tick(10.,hold,motor);p.tick(100.,hold,motor)
+        self.assertIsNone(p.reboot_resume_at)
+
     def test_abort_during_outage_is_latched_and_cannot_resume(self):
         client=self.start_armed()
         client.recovery_error=requests.ConnectTimeout('offline')
@@ -511,3 +584,58 @@ class OfflineRawActionTests(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
+
+class OperatorAlertTests(unittest.TestCase):
+    class Player:
+        def __init__(self):self.played=[]
+        def play(self,kind,text):self.played.append(kind)
+
+    class Progress:
+        reboot_resume_delay_s=5.;reboot_resume_at=None;cooldown_until=None;retry_hold=False
+
+    def setUp(self):
+        from .alerts import OperatorAlerts
+        self.player=self.Player();self.progress=self.Progress()
+        self.alerts=OperatorAlerts(self.player,en_after_s=5.,repeat_s=8.)
+
+    def test_short_outage_is_silent_long_outage_asks_for_en_and_repeats(self):
+        a,p=self.alerts,self.progress
+        self.assertIsNone(a.update(0.,dict(state='COMM_UNAVAILABLE'),p))
+        self.assertIsNone(a.update(4.9,dict(state='COMM_UNAVAILABLE'),p))
+        self.assertIn('EN',a.update(5.,dict(state='COMM_UNAVAILABLE'),p))
+        a.update(12.9,dict(state='COMM_UNAVAILABLE'),p);a.update(13.,dict(state='COMM_UNAVAILABLE'),p)
+        self.assertEqual(self.player.played,['en_required','en_required'])
+
+    def test_self_recovered_short_outage_plays_nothing(self):
+        a,p=self.alerts,self.progress
+        a.update(0.,dict(state='COMM_UNAVAILABLE'),p);a.update(1.,dict(state='STOPPED'),p)
+        self.assertEqual(self.player.played,[])
+
+    def test_en_reboot_countdown_then_recovered_chime(self):
+        a,p=self.alerts,self.progress
+        a.update(0.,dict(state='COMM_UNAVAILABLE'),p);a.update(6.,dict(state='COMM_UNAVAILABLE'),p)
+        p.reboot_resume_at=15.
+        self.assertIn('AUTO RESUME',a.update(10.,dict(state='REBOOT_HOLD'),p))
+        a.update(14.,dict(state='REBOOT_HOLD'),p)
+        p.reboot_resume_at=None
+        a.update(16.,dict(state='STOPPED'),p)
+        self.assertEqual(self.player.played,['en_required','reboot_countdown','recovered'])
+
+    def test_manual_policy_and_protocol_hold_ask_for_r(self):
+        a,p=self.alerts,self.progress
+        p.reboot_resume_delay_s=None
+        self.assertIn('PRESS R',a.update(0.,dict(state='REBOOT_HOLD'),p))
+        self.assertIn('PRESS R',a.update(1.,dict(state='CONTROL_HOLD'),p))
+        self.assertEqual(self.player.played,['manual_resume'])
+
+    def test_cooldown_hold_is_automatic_and_silent(self):
+        a,p=self.alerts,self.progress
+        p.cooldown_until=3.;p.retry_hold=True
+        self.assertIsNone(a.update(0.,dict(state='HOLD'),p))
+        p.cooldown_until=None
+        self.assertIn('PRESS R',a.update(1.,dict(state='HOLD'),p))
+
+    def test_user_abort_silences_alerts(self):
+        self.assertIsNone(self.alerts.update(10.,dict(state='COMM_UNAVAILABLE',user_aborted=True),self.progress))
+        self.assertEqual(self.player.played,[])

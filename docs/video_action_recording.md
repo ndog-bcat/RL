@@ -55,6 +55,20 @@ ESP 펌웨어도 버튼과 HTTP 구동 모두 반대 방향 출력 전 최소 20
 .\record_dynamics.cmd --plan
 ```
 
+### 소리 알림과 EN 후 자동 재개 (2026-12-06)
+
+ESP 통신이 5초 이상 끊기면 경고음과 음성("EN 버튼을 눌러 주세요")을 8초마다 반복하고, 화면에 빨간 띠를 표시한다.
+EN을 누르면 녹화기가 새 `boot_id`를 감지하고 5초 카운트다운 뒤 R 없이 재개한다. 재개 전에 출력 0, 반전 대기 없음, 원격 구동 해제를 검증한다.
+재개 후에는 끊긴 구간을 새 요청 ID로 처음부터 다시 측정한다. 카운트다운 중 SPACE/Q/Esc를 누르면 종료한다.
+R이 꼭 필요한 보류(응답·출력 불일치 `CONTROL_HOLD`, ACK 미확인, 자동 재측정 한도 초과)는 "R 키를 눌러 주세요" 알림을 반복한다.
+`schedule.jsonl`에는 `operator_alert`, `automatic_reboot_resume_scheduled`, `automatic_reboot_resume`가, `commands.jsonl`에는 `automatic_reboot_resume`가 남는다.
+
+```powershell
+.\record_dynamics.cmd --en-alert-after 3 --reboot-resume-delay 8
+.\record_dynamics.cmd --manual-reboot-resume   # 예전처럼 EN 후 R 필요
+.\record_dynamics.cmd --no-voice               # 경고음만
+```
+
 ### 통신 장애와 같은 에피소드의 재개
 
 스키마 3 녹화에서는 연결 오류·타임아웃이 최종 요청 예산을 소진해도 녹화를 종료하지 않는다. `COMM_UNAVAILABLE`로 전환하여 출력을 미확정으로 기록하고 새 `/motor` 전송을 중단한다. 약 0.5초의 재탐색 대기 후 제한된 `/status` 요청으로 복구를 탐색한다. 이 간격은 요청 완료 후의 대기이며 정확한 고정 주기가 아니다. 두절 대기에는 자동 종료 시간을 두지 않는다. 카메라·GUI 상실이나 예상하지 못한 내부 오류는 별도 종료 사유다.

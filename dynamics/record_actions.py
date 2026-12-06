@@ -8,6 +8,7 @@ import time
 import cv2
 
 from control.esp32_client import ESP32_IP
+from .alerts import OperatorAlerts, SoundPlayer
 from .camera import CameraWorker
 from .config import RAW_ROOT, clock
 from .logging import JSONLog, CSVLog
@@ -44,8 +45,13 @@ def build_schedule(pwm_step=15, durations=(1.,2.,3.,5.), rest=.5, repeats=1):
 
 class SweepProgress:
     """Own interval IDs/timers; workers never decide which measurement to replay."""
-    def __init__(self, schedule, trials, max_retries=2, *, cooldown_s=2.5, max_auto_recoveries=3):
+    def __init__(self, schedule, trials, max_retries=2, *, cooldown_s=2.5, max_auto_recoveries=3,
+                 reboot_resume_delay_s=None):
         self.schedule, self.trials, self.max_retries = schedule, trials, max_retries
+        # None keeps the original policy: an ESP reboot waits for the operator's R.
+        self.reboot_resume_delay_s = reboot_resume_delay_s
+        self.reboot_resume_at = self.reboot_generation = None
+        self.reboot_resumes = 0
         self.index = -1
         self.request_id = 0
         self.requested_at = 0.
@@ -109,6 +115,30 @@ class SweepProgress:
             self.trials.write(dict(event='automatic_cooldown_resume',t=now,index=self.index,
                                    recovery_id=generation,recoveries=count+1))
 
+    def _reboot_recovery(self, now, status, motor):
+        """After the operator presses EN, verify the new boot and resume without R."""
+        if (self.reboot_resume_delay_s is None or status['state'] != 'REBOOT_HOLD'
+                or status.get('user_aborted') or motor.end.is_set()):
+            self.reboot_resume_at = None
+            return
+        generation = status['recovery_id']
+        if self.reboot_resume_at is None or self.reboot_generation != generation:
+            self.reboot_generation = generation
+            self.reboot_resume_at = now + self.reboot_resume_delay_s
+            self.trials.write(dict(event='automatic_reboot_resume_scheduled', t=now, index=self.index,
+                                   at=self.reboot_resume_at, recovery_id=generation))
+            return
+        if now < self.reboot_resume_at:
+            return
+        self.reboot_resume_at = None
+        if motor.resume_after_reboot(generation):
+            # Same bookkeeping as the operator's R: EN was a deliberate reset.
+            self.retries[self.index] = 0
+            self.retry_hold = False
+            self.reboot_resumes += 1
+            self.trials.write(dict(event='automatic_reboot_resume', t=now, index=self.index,
+                                   recovery_id=generation, count=self.reboot_resumes))
+
     def interrupt(self, now, reason, failed_request_id=None):
         affected = []
         # An HTTP failure may return just after the manager advanced its timer.
@@ -149,7 +179,7 @@ class SweepProgress:
               f"{step['duration_s']:.1f}s" + (' | remeasurement' if restarted else ''), flush=True)
 
     def resume(self, now, motor):
-        self.cooldown_until = self.auto_pending_attempt = None
+        self.cooldown_until = self.auto_pending_attempt = self.reboot_resume_at = None
         if self.retry_hold or self.pending_restart:
             self.retries[self.index] = 0
             self.retry_hold = False
@@ -158,7 +188,7 @@ class SweepProgress:
 
     def tick(self, now, status, motor):
         if status.get('user_aborted') or motor.end.is_set():
-            self.cooldown_until = self.auto_pending_attempt = None
+            self.cooldown_until = self.auto_pending_attempt = self.reboot_resume_at = None
             return False
         generation = status.get('recovery_id', 0)
         if generation != self.recovery_id:
@@ -166,6 +196,7 @@ class SweepProgress:
             self.interrupt(now, status.get('hold_reason') or 'communication interrupted',
                            status.get('failure_request_id'))
         self._automatic_recovery(now,status,motor)
+        self._reboot_recovery(now,status,motor)
         if status['state'] in WAITING_STATES:
             return False
         if self.retry_hold:
@@ -251,7 +282,18 @@ def main():
     parser.add_argument('--drive-seconds',type=float,default=2.,help='Transitions drive duration, maximum 2s')
     parser.add_argument('--coast-seconds',type=float,default=2.,help='Transitions motor-off recording duration')
     parser.add_argument('--plan',action='store_true',help='Print schedule without camera/network access')
+    parser.add_argument('--reboot-resume-delay',type=float,default=5.,
+                        help='Seconds after a verified ESP reboot (EN press) before resuming without R')
+    parser.add_argument('--manual-reboot-resume',action='store_true',
+                        help='Keep the old policy: an ESP reboot waits for R')
+    parser.add_argument('--en-alert-after',type=float,default=5.,
+                        help='Seconds of lost communication before asking for the EN button')
+    parser.add_argument('--no-voice',action='store_true',help='Beep only; no spoken alerts')
+    parser.add_argument('--silent',action='store_true',help='No alert sounds (banner and console only)')
     args=parser.parse_args()
+    if args.reboot_resume_delay < 0 or args.en_alert_after < 0:
+        parser.error('Alert and resume delays must be nonnegative')
+    reboot_resume_delay=None if args.manual_reboot_resume else args.reboot_resume_delay
     try:
         if args.profile == 'transitions':
             levels,schedule=build_transition_schedule(args.levels,args.drive_seconds,args.coast_seconds,args.repeats)
@@ -274,6 +316,9 @@ def main():
             stop_request_budget_s=STOP_REQUEST_BUDGET_S,episode_preserving_recovery=True,
             recovery_probe_interval_s=.5,automatic_interval_retries=2,
             interval_retry_cooldown_s=2.5,max_automatic_cooldown_recoveries=3,
+            reboot_resume_delay_s=reboot_resume_delay,en_alert_after_s=args.en_alert_after,
+            reboot_resume_policy=('manual R' if reboot_resume_delay is None else
+                'automatic after verified new boot_id and output zero; fresh request required'),
             status_max_attempts=3,motor_request_budget_s=MOTOR_REQUEST_BUDGET_S,
             motor_read_timeout_s=MOTOR_READ_TIMEOUT_S,motor_max_attempts=2,
             retry_motor_commands='unchanged driving output only; verify boot and output before retry',
@@ -293,7 +338,11 @@ def main():
     trials=JSONLog(directory/'schedule.jsonl')
     camera=CameraWorker(directory,camera=args.camera)
     motor=RawPWMMotorWorker(events,controls,ip=args.ip)
-    progress=(TransitionProgress if args.profile == 'transitions' else SweepProgress)(schedule,trials)
+    progress=(TransitionProgress if args.profile == 'transitions' else SweepProgress)(
+        schedule,trials,reboot_resume_delay_s=reboot_resume_delay)
+    alerts=OperatorAlerts(None if args.silent else SoundPlayer(voice=not args.no_voice),
+                          en_after_s=args.en_alert_after,log=trials)
+    banner=None
     title='Raw video + PWM | F/ENTER start / R/ENTER resume / SPACE or Q finish'
     requested_at=0.
     last_capture=-1;started=False;ever_armed=False;completed=False;error='';last_save=0.
@@ -318,6 +367,7 @@ def main():
             if started and status.get('armed') and packet:
                 completed=progress.tick(now,status,motor)
                 if completed:break
+            banner=alerts.update(now,status,progress) if started else None
             if packet and packet[0]!=last_capture:
                 last_capture=packet[0];frame=cv2.resize(packet[2],(960,540))
                 caption=f'{min(progress.index+1,len(schedule))}/{len(schedule)} | {status["state"]} | ACK {status["applied_action"]:+d}'
@@ -336,6 +386,9 @@ def main():
                 elif progress.retry_hold and progress.auto_recoveries.get(progress.index,0)>=progress.max_auto_recoveries:
                     cv2.putText(frame,'AUTO LIMIT: R TO VERIFY / RESUME, Q TO FINISH',
                                 (15,95),cv2.FONT_HERSHEY_SIMPLEX,.55,(0,180,255),1)
+                if banner:
+                    cv2.rectangle(frame,(0,230),(960,300),(0,0,160),-1)
+                    cv2.putText(frame,banner,(15,275),cv2.FONT_HERSHEY_SIMPLEX,.8,(255,255,255),2)
                 cv2.imshow(title,frame)
             key=cv2.waitKey(1)&255
             if key in (ord('f'),13,10) and packet and not started:
@@ -354,6 +407,7 @@ def main():
                     retry_hold=progress.retry_hold,
                     cooldown_remaining_s=max(0.,progress.cooldown_until-now) if progress.cooldown_until is not None else None,
                     automatic_cooldown_recoveries=progress.auto_recoveries,
+                    operator_alert=banner,automatic_reboot_resumes=progress.reboot_resumes,
                     frame_id=last_capture,motor=status),indent=2),encoding='utf-8')
                 last_save=now
             time.sleep(.005)
@@ -371,6 +425,7 @@ def main():
             sweep_started=started,resolution=camera.resolution,intervals_requested=min(progress.index+1,len(schedule)),
             valid_intervals=progress.valid_intervals,interrupted_intervals=progress.interrupted_intervals,
             automatic_cooldown_recoveries=progress.auto_recoveries,
+            automatic_reboot_resumes=progress.reboot_resumes,
             clean_sweep=completed and not error and not progress.interrupted_intervals,
             workers_stopped=not motor.is_alive() and not camera.is_alive(),motor_status=final)
         path.write_text(json.dumps(metadata,indent=2),encoding='utf-8')
