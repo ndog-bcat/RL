@@ -25,7 +25,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from rl.cat_toy_env import CAT_NAMES, VARIANT_C, RewardWeights, bbox_contains, speed_cost
+from rl.cat_toy_env import (CAT_NAMES, GUARD_VARIANTS, STOP_ACTION, STRICT_VARIANTS, THREAT_VARIANTS, STOP_FREE_NO_CAT, K_VARIANTS, CommandGuard, GuardConfig, ThreatGate, bbox_contains, guard_config, reward_weights, speed_cost,
+                            speed_cost_table)
 from rl.common import ROOT
 from rl.evaluate import load_run_policy
 from rl.observation import ObservationBuilder
@@ -64,13 +65,14 @@ def pick_cats(objects):
 class RewardTracker:
     """Training reward terms evaluated at decision instants (7.5 Hz instead of 30 Hz)."""
 
-    def __init__(self, w=None):
-        self.w = w or RewardWeights()
+    def __init__(self, variant='A'):
+        self.v2 = variant.upper() in GUARD_VARIANTS
+        self.w = reward_weights(variant)
         self.last_catch = {n: -9. for n in CAT_NAMES}
         self.last_dir = 0
 
-    def step(self, t, dt, toy_xy, cat_boxes, applied, t_stop):
-        w, r = self.w, dict(caught=0., speed=0., reversal=0., stop=0.)
+    def step(self, t, dt, toy_xy, cat_boxes, applied, t_stop, budget_rate=0.):
+        w, r = self.w, dict(caught=0., speed=0., reversal=0., stop=0., budget=0.)
         contact = {}
         for n, box in cat_boxes.items():
             contact[n] = toy_xy is not None and bbox_contains(box, toy_xy, PAD)
@@ -79,13 +81,54 @@ class RewardTracker:
                 if t - self.last_catch[n] > 1.:
                     r['caught'] += w.catch_event
                 self.last_catch[n] = t
-        r['speed'] = w.speed * speed_cost(applied, w.speed_k) * dt
+        if self.v2:
+            r['speed'] = speed_cost_table(applied, w.speed_per_min) * dt
+            r['budget'] = w.budget_w * budget_rate * dt
+        else:
+            r['speed'] = w.speed * speed_cost(applied, w.speed_k) * dt
         if applied and int(np.sign(applied)) != self.last_dir:
             if self.last_dir:
                 r['reversal'] = w.reversal
             self.last_dir = int(np.sign(applied))
         r['stop'] = min(w.catch_hold, w.stop * max(0., t_stop - w.stop_allow) ** 2) * dt
         return -sum(r.values()), r, contact
+
+
+class RebootResumer:
+    """Automatic resume after an ESP32 reboot, as in the recorder (dynamics/record_actions.py).
+
+    On REBOOT_HOLD wait `delay_s`, then ask the worker to adopt the new boot ID; it re-verifies
+    output zero before driving, and the next decision sends a fresh request. delay_s=None keeps
+    the manual policy (R key). Attribute names match what OperatorAlerts reads.
+    """
+
+    def __init__(self, delay_s, log):
+        self.reboot_resume_delay_s, self.log = delay_s, log
+        self.reboot_resume_at = self.generation = self.requested_generation = None
+        self.cooldown_until, self.retry_hold = None, False
+        self.reboots = self.resumes = 0
+
+    def tick(self, now, status, motor):
+        if (self.reboot_resume_delay_s is None or status.get('state') != 'REBOOT_HOLD'
+                or status.get('user_aborted') or motor.end.is_set()):
+            self.reboot_resume_at = None
+            return
+        gen = status['recovery_id']
+        if gen == self.requested_generation:
+            return  # resume requested; a failed verification re-enters a hold with a new recovery_id
+        if self.reboot_resume_at is None or self.generation != gen:
+            self.generation, self.reboot_resume_at = gen, now + self.reboot_resume_delay_s
+            self.reboots += 1
+            self.log.write(dict(event='automatic_reboot_resume_scheduled', t=now, at=self.reboot_resume_at, recovery_id=gen))
+            print(f'ESP32 reboot detected: automatic resume in {self.reboot_resume_delay_s:.0f} s', flush=True)
+            return
+        if now < self.reboot_resume_at:
+            return
+        self.reboot_resume_at = None
+        if motor.resume_after_reboot(gen):
+            self.requested_generation = gen
+            self.resumes += 1
+            self.log.write(dict(event='automatic_reboot_resume', t=now, recovery_id=gen, count=self.resumes))
 
 
 def main():
@@ -104,6 +147,25 @@ def main():
     ap.add_argument('--weights', type=Path, default=DEFAULT_WEIGHTS)
     ap.add_argument('--pivot-config', type=Path, help='JSON with manual_pivots and/or offsets (4x2 px)')
     ap.add_argument('--autostart', action='store_true', help='dry run only: start as soon as pivots are found')
+    ap.add_argument('--reboot-resume-delay', type=float, default=5.,
+                    help='seconds after a verified ESP32 reboot before resuming without R (as in the recorder)')
+    ap.add_argument('--manual-reboot-resume', action='store_true', help='an ESP32 reboot waits for R')
+    ap.add_argument('--en-alert-after', type=float, default=30.,
+                    help='seconds of lost communication before the EN alert (firmware self-recovery takes up to ~25 s)')
+    ap.add_argument('--threat-gate', action='store_true',
+                    help='apply the variant H threat gate (PWM >= 210 only with a cat near/approaching) to any policy')
+    ap.add_argument('--opener', action='store_true',
+                    help="run the owner's attraction routine first (+0.5, -1, +0.5, -1, +1 laps, stops between)")
+    ap.add_argument('--opener-pwm', type=int, default=210, help='opener PWM (an action value; >= 200 by default 210)')
+    ap.add_argument('--periodic-s', type=float, default=None,
+                    help='every this many seconds: scripted routine (forward 1 lap, reverse half a lap), then the policy again')
+    ap.add_argument('--periodic-pwm', type=int, default=225, help='routine PWM (an action value)')
+    ap.add_argument('--absent-s', type=float, default=2.,
+                    help='with --opener: no cat detected this long -> stop and wait (detector dropouts are shorter)')
+    ap.add_argument('--rewait-s', type=float, default=15.,
+                    help='with --opener: still no cat after waiting this long -> run the opener again')
+    ap.add_argument('--no-voice', action='store_true', help='beep only; no spoken alerts')
+    ap.add_argument('--silent', action='store_true', help='no alert sounds (banner and console only)')
     args = ap.parse_args()
     dry = args.dry_run or args.source is not None
 
@@ -116,25 +178,52 @@ def main():
     pivots = PivotDetector(pcfg.get('manual_pivots'), pcfg.get('offsets'))
     detector = ToyDetector(args.weights)
     camera = CameraWorker(out, camera=args.camera, source=args.source)
-    motor = None
+    motor = resumer = alerts = runner_log = None
+    banner = None
     if not dry:
         from control.esp32_client import ESP32_IP
+        from dynamics.alerts import OperatorAlerts, SoundPlayer
         from dynamics.logging import CSVLog, JSONLog
         from dynamics.raw_pwm import RAW_CONTROL_FIELDS, RawPWMMotorWorker
         motor = RawPWMMotorWorker(JSONLog(out / 'commands.jsonl'), CSVLog(out / 'controls.csv', RAW_CONTROL_FIELDS),
                                   ip=args.ip or ESP32_IP)
+        runner_log = JSONLog(out / 'runner_events.jsonl')
+        resumer = RebootResumer(None if args.manual_reboot_resume else args.reboot_resume_delay, runner_log)
+        alerts = OperatorAlerts(None if args.silent else SoundPlayer(voice=not args.no_voice),
+                                en_after_s=args.en_alert_after, log=runner_log)
 
     fields = ['k', 't', 'dt', 'capture_lag_s', 'infer_s', 'toy_seen', 'toy_x', 'toy_y',
               *[f'{n}_{c}' for n in CAT_NAMES for c in ('seen', 'x', 'y', 'contact')],
               'action', 'requested_pwm', 'applied_pwm', 'coast_frac', 't_stop', 'reward',
-              'r_caught', 'r_speed', 'r_reversal', 'r_stop']
+              'r_caught', 'r_speed', 'r_reversal', 'r_stop', 'r_budget', 'budget_h', 'masked_override', 'motor_state',
+              'threat_now', 'fast_allowed', 'opener_segment', 'control', 'frame_t']
     log_f = (out / 'decisions.csv').open('w', newline='', encoding='utf-8')
     log = csv.DictWriter(log_f, fieldnames=fields)
     log.writeheader()
-    builder = ObservationBuilder()
-    rewards = RewardTracker(RewardWeights(**VARIANT_C) if variant.upper() == 'C' else None)  # same reward as training
+    builder = ObservationBuilder(stop_free_no_cat=variant.upper() in STOP_FREE_NO_CAT,
+                                 stop_feature=variant.upper() not in K_VARIANTS)
+    rewards = RewardTracker(variant)  # same reward as training
+    # Variant D: same hard limits as training (reversal gap, high-speed budget), from the applied command.
+    guard = (CommandGuard(guard_config(variant))
+             if variant.upper() in GUARD_VARIANTS else None)
+    guard_toy = None
+    # Variant H: high speed only while a detected cat is near or approaching (same ThreatGate as training).
+    threat_features = variant.upper() in THREAT_VARIANTS
+    threat = ThreatGate() if (threat_features or args.threat_gate) and guard is not None else None
+    if args.opener:
+        from rl.opener import Opener, OpenerConfig
+        opener = Opener(OpenerConfig(pwm=args.opener_pwm))
+    else:
+        opener = None
+    routine, next_routine = None, None
+    if args.periodic_s:
+        from rl.opener import Opener, OpenerConfig
+        routine = Opener(OpenerConfig(segments=((1, 1.), (-1, .5)), pwm=args.periodic_pwm))
+        routine.done, next_routine = True, args.periodic_s
+    # With --opener: no cat in view -> stop; still none after rewait_s -> opener again; a cat -> policy.
+    last_cat_t, wait_since = None, None
     trans = dict(obs=[], act=[], rew=[], next_obs=[])
-    title = 'RL policy | F: start  Q/Esc: stop'
+    title = 'RL policy | F: start  R: resume hold  Q/Esc: stop'
     H = None
     started, t_start, t_last, next_decision = False, None, None, 0.
     prev_obs = prev_act = None
@@ -156,6 +245,9 @@ def main():
                 motor.heartbeat(packet[1] if packet else 0.)
                 if status.get('fault'):
                     raise RuntimeError(status['fault'])
+                if started:
+                    resumer.tick(now, status, motor)
+                    banner = alerts.update(now, status, resumer)
             if packet is None:
                 time.sleep(.005)
                 continue
@@ -172,6 +264,13 @@ def main():
             key = cv2.waitKey(1) & 255
             if key in (27, ord('q')) or (out / 'STOP').exists():
                 break
+            if key == ord('r') and motor and started:
+                # Manual resume: adopt a new boot after REBOOT_HOLD, otherwise re-verify the held device.
+                if status.get('state') == 'REBOOT_HOLD':
+                    motor.resume_after_reboot(status.get('recovery_id'))
+                else:
+                    motor.resume()
+                runner_log.write(dict(event='user_resume', t=now, state=status.get('state')))
             if (key in (ord('f'), 13, 10) or (args.autostart and dry)) and H is not None and not started:
                 started, t_start = True, now
                 next_decision = now
@@ -195,13 +294,77 @@ def main():
                 t_last = now
                 if builder.frames is None and toy_xy is None:
                     continue  # wait until the toy is seen once
-                obs = builder.update(dt, toy_xy, cats_xy, applied, prev_request, coast)
-                reward, parts, contact = rewards.step(now - t_start, dt, last_toy, boxes, applied, builder.t_stop)
+                if guard is not None:
+                    moved = 0. if toy_xy is None or guard_toy is None else float(np.linalg.norm(toy_xy - guard_toy))
+                    if toy_xy is not None:
+                        guard_toy = toy_xy
+                    guard.update(applied, moved, dt)
+                extra = list(guard.features()) if guard is not None else []
+                if threat is not None:
+                    threat.update({n: cats_xy.get(n) for n in CAT_NAMES}, last_toy, dt)
+                    if threat_features:
+                        extra += threat.features()
+                obs = builder.update(dt, toy_xy, cats_xy, applied, prev_request, coast, extra)
+                reward, parts, contact = rewards.step(now - t_start, dt, last_toy, boxes, applied, builder.t_stop,
+                                                      guard.penalty_rate() if guard is not None else 0.)
                 if prev_obs is not None:
                     trans['obs'].append(prev_obs); trans['act'].append(prev_act)
                     trans['rew'].append(reward); trans['next_obs'].append(obs)
-                action = policy(obs)
+                mask = guard.mask() if guard is not None else None
+                if threat is not None:
+                    mask = threat.restrict(mask, guard.request, guard.cfg.fast_pwm)
+                opener_seg, control = None, 'policy'
+                t_run = now - t_start
+                if cats_xy or last_cat_t is None:
+                    last_cat_t = t_run  # a cat in view (or the run just started)
+                if opener is not None and opener.done:
+                    if t_run - last_cat_t >= args.absent_s:
+                        if wait_since is None:
+                            wait_since = t_run
+                            if runner_log is not None:
+                                runner_log.write(dict(event='no_cat_wait', t=t_run))
+                        if t_run - wait_since >= args.rewait_s:
+                            opener.reset()
+                            wait_since, last_cat_t = None, t_run
+                            if runner_log is not None:
+                                runner_log.write(dict(event='opener_repeat', t=t_run))
+                    else:
+                        wait_since = None
+                if routine is not None and routine.done and t_run >= next_routine:
+                    routine.reset()
+                    next_routine = t_run + args.periodic_s
+                    if runner_log is not None:
+                        runner_log.write(dict(event='routine_start', t=t_run))
+                if routine is not None and not routine.done:
+                    control = 'routine'
+                    opener_seg = routine.segment
+                    action = int(np.flatnonzero(np.asarray(ACTIONS) == routine.step(toy_xy, dt))[0])
+                    mask = None
+                    if routine.done and guard is not None:
+                        guard.h, guard.locked = 0., False  # the routine spends no high-speed budget
+                elif opener is not None and opener.done and wait_since is not None:
+                    control = 'wait'
+                    action = STOP_ACTION  # no cat: stand still (always legal)
+                    mask = None
+                elif opener is not None and not opener.done:
+                    control = 'opener'
+                    # Scripted attraction routine; the policy only watches (its frame history fills up).
+                    opener_seg = opener.segment
+                    action = int(np.flatnonzero(np.asarray(ACTIONS) == opener.step(toy_xy, dt))[0])
+                    mask = None
+                    if opener.done:
+                        if guard is not None:
+                            guard.h, guard.locked = 0., False  # as in training: the opener spends no budget
+                        if runner_log is not None:
+                            runner_log.write(dict(event="opener_done", t=now - t_start))
+                else:
+                    action = policy(obs, mask)
+                override = mask is not None and not mask[action]
+                if override:
+                    action = STOP_ACTION  # never send a masked command to the motor
                 pwm = int(ACTIONS[action])
+                if guard is not None:
+                    guard.on_request(pwm)
                 if motor:
                     motor.request_action(pwm)
                 row = dict(k=k, t=round(now - t_start, 4), dt=round(dt, 4), capture_lag_s=round(now - packet[1], 4),
@@ -210,6 +373,11 @@ def main():
                            toy_y=None if last_toy is None else round(float(last_toy[1]), 4),
                            action=action, requested_pwm=pwm, applied_pwm=applied, coast_frac=round(coast, 3),
                            t_stop=round(builder.t_stop, 3), reward=round(reward, 5),
+                           budget_h=None if guard is None else round(guard.h, 3), masked_override=int(override),
+                           motor_state='DRY_RUN' if dry else status.get('state', ''),
+                           threat_now=None if threat is None else int(threat.now),
+                           fast_allowed=None if threat is None else int(threat.allowed),
+                           opener_segment=opener_seg, control=control, frame_t=round(packet[1], 4),  # camera time of the frame decided on
                            **{f'r_{key}': round(v, 5) for key, v in parts.items()})
                 for n in CAT_NAMES:
                     xy = cats_xy.get(n)
@@ -223,6 +391,8 @@ def main():
             msg = ('PIVOTS NOT READY' if H is None else 'F/ENTER: START' if not started
                    else f't={now - t_start:4.1f}s  PWM {prev_request:+d}  {"DRY RUN" if dry else status.get("state", "")}')
             cv2.putText(view, msg, (15, 30), cv2.FONT_HERSHEY_SIMPLEX, .7, (0, 255, 255), 2)
+            if banner:
+                cv2.putText(view, banner, (15, 65), cv2.FONT_HERSHEY_SIMPLEX, .6, (0, 0, 255), 2)
             cv2.imshow(title, view)
     except KeyboardInterrupt:
         pass
@@ -246,8 +416,12 @@ def main():
                                 done=np.zeros(len(trans['obs']), np.float32))
         (out / 'config.json').write_text(json.dumps(dict(
             run=str(args.run), reward_variant=variant, dry_run=dry, source=str(args.source) if args.source else None, seconds=args.seconds,
+            threat_gate=threat is not None, opener=args.opener, opener_pwm=args.opener_pwm if args.opener else None,
+            periodic_s=args.periodic_s, periodic_pwm=args.periodic_pwm if args.periodic_s else None,
+            absent_s=args.absent_s if args.opener else None, rewait_s=args.rewait_s if args.opener else None,
             decision_dt=decision_dt, weights=str(args.weights), pivots_px=None if pivots.fixed is None else pivots.fixed.tolist(),
-            homography=None if H is None else H.tolist(), decisions=k, transitions=len(trans['obs']), error=error),
+            homography=None if H is None else H.tolist(), decisions=k, transitions=len(trans['obs']), error=error,
+            esp_reboots=resumer.reboots if resumer else 0, automatic_reboot_resumes=resumer.resumes if resumer else 0),
             indent=2), encoding='utf-8')
         print('saved', out, '| decisions', k, '| transitions', len(trans['obs']), flush=True)
 

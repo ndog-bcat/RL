@@ -9,6 +9,12 @@
 
 constexpr int MOTOR_A = 25;
 constexpr int MOTOR_B = 26;
+// Motor PWM carrier (TC618CS inputs on GPIO25/26). The Arduino-ESP32 3.x default is 1 kHz, which
+// whines audibly at partial duty (PWM 180-195). The toy dynamics model was recorded at 1 kHz, so a
+// different carrier needs a speed re-check before trusting the simulator (env esp32dev_quiet).
+#ifndef MOTOR_PWM_HZ
+#define MOTOR_PWM_HZ 1000
+#endif
 constexpr int BUTTON = 27;
 constexpr unsigned long TIMEOUT_MS = 1500;
 WebServer server(80);
@@ -149,6 +155,7 @@ void handleStatus() {
     output += "\"motor_dir\":" + String(motorOutput.direction()) + ",";
     output += "\"reverse_pending\":" + String(motorOutput.pending() ? "true" : "false") + ",";
     output += "\"reverse_delay_ms\":" + String(REVERSE_COAST_MS) + ",";
+    output += "\"motor_pwm_hz\":" + String(MOTOR_PWM_HZ) + ",";
     output += "\"remote_mode\":" + String(remoteMode ? "true" : "false") + ",";
     output += "\"command_age_ms\":" +
         String(remoteMode ? (long)(millis() - lastCommand) : -1L) + ",";
@@ -290,6 +297,8 @@ void setup() {
     pinMode(MOTOR_A, OUTPUT);
     pinMode(MOTOR_B, OUTPUT);
     pinMode(BUTTON, INPUT_PULLUP);
+    analogWriteFrequency(MOTOR_A, MOTOR_PWM_HZ);
+    analogWriteFrequency(MOTOR_B, MOTOR_PWM_HZ);
     Serial.begin(115200);
     stopMotor();
 

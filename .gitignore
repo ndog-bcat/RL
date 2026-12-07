@@ -42,9 +42,14 @@ clean_videos/
 *.pth
 *.onnx
 
-# Media
+# Media: no videos or images in git (kept on disk)
 *.avi
 *.mp4
-
-# Small curated clips meant to be shared (see media/README.md)
-!media/*.mp4
+*.mov
+*.mkv
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.webp

@@ -11,7 +11,8 @@ import torch
 from torch import nn
 from torch.distributions import Categorical
 
-from rl.common import ROOT, RunLogger, RunningMeanStd, finished_episodes, make_vec_env, mlp, set_seed
+from rl.common import (ROOT, RunLogger, RunningMeanStd, action_masks, finished_episodes, make_vec_env, masked_logits,
+                       mlp, parse_mix, set_seed)
 
 
 @dataclass
@@ -32,6 +33,7 @@ class PPOConfig:
     max_grad_norm: float = 0.5
     hidden: tuple = (128, 128)
     reward_variant: str = 'A'
+    episode_mix: str = ''          # 'chase,idle,continuous' probabilities, e.g. '0.5,0.3,0.2'; '' = 60 s only
     action_repeat: int = 2         # toy steps (1/15 s) per decision
     tag: str = 'base'
 
@@ -42,8 +44,9 @@ class ActorCritic(nn.Module):
         self.pi = mlp(obs_dim, n_actions, hidden, out_gain=0.01)
         self.v = mlp(obs_dim, 1, hidden, out_gain=1.)
 
-    def dist(self, obs):
-        return Categorical(logits=self.pi(obs))
+    def dist(self, obs, mask=None):
+        # Masked actions get ~zero probability; the same mask is reused in the update.
+        return Categorical(logits=masked_logits(self.pi(obs), mask))
 
     def value(self, obs):
         return self.v(obs).squeeze(-1)
@@ -54,7 +57,8 @@ def train(cfg: PPOConfig):
     torch.set_num_threads(4)
     out = ROOT / 'runs/rl/ppo' / cfg.tag / f'seed{cfg.seed}'
     log = RunLogger(out, dict(algo='ppo', **asdict(cfg)))
-    envs = make_vec_env(cfg.n_envs, reward_variant=cfg.reward_variant, action_repeat=cfg.action_repeat)
+    envs = make_vec_env(cfg.n_envs, reward_variant=cfg.reward_variant, action_repeat=cfg.action_repeat,
+                        episode_mix=parse_mix(cfg.episode_mix))
     obs_dim, n_act = envs.single_observation_space.shape[0], envs.single_action_space.n
     net = ActorCritic(obs_dim, n_act, cfg.hidden)
     opt = torch.optim.Adam(net.parameters(), lr=cfg.lr, eps=1e-5)
@@ -67,8 +71,10 @@ def train(cfg: PPOConfig):
     buf_rew = np.zeros((T, N), np.float32)
     buf_done = np.zeros((T, N), np.float32)
     buf_val = np.zeros((T, N), np.float32)
+    buf_mask = np.ones((T, N, n_act), bool)
 
-    obs, _ = envs.reset(seed=cfg.seed)
+    obs, info = envs.reset(seed=cfg.seed)
+    mask = action_masks(info, N, n_act)
     ep_ret = np.zeros(N)
     n_updates = cfg.total_steps // (N * T)
     step, t0 = 0, time.time()
@@ -81,11 +87,12 @@ def train(cfg: PPOConfig):
             o = rms.normalize(obs)
             with torch.no_grad():
                 ot = torch.from_numpy(o)
-                d = net.dist(ot)
+                d = net.dist(ot, torch.from_numpy(mask))
                 a = d.sample()
                 buf_logp[t], buf_val[t] = d.log_prob(a).numpy(), net.value(ot).numpy()
-            buf_obs[t], buf_act[t] = o, a.numpy()
+            buf_obs[t], buf_act[t], buf_mask[t] = o, a.numpy(), mask
             obs, rew, term, trunc, info = envs.step(a.numpy())
+            mask = action_masks(info, N, n_act)
             step += N
             ep_ret += rew
             rew = rew.astype(np.float32)
@@ -112,6 +119,7 @@ def train(cfg: PPOConfig):
         # ----------------------------------------------------------- update
         b_obs = torch.from_numpy(buf_obs.reshape(-1, obs_dim))
         b_act = torch.from_numpy(buf_act.reshape(-1))
+        b_mask = torch.from_numpy(buf_mask.reshape(-1, n_act))
         b_logp = torch.from_numpy(buf_logp.reshape(-1))
         b_adv = torch.from_numpy(adv.reshape(-1))
         b_ret = torch.from_numpy(ret.reshape(-1))
@@ -121,7 +129,7 @@ def train(cfg: PPOConfig):
             np.random.shuffle(idx)
             for s in range(0, N * T, cfg.minibatch):
                 mb = torch.from_numpy(idx[s:s + cfg.minibatch])
-                d = net.dist(b_obs[mb])
+                d = net.dist(b_obs[mb], b_mask[mb])
                 logp = d.log_prob(b_act[mb])
                 ratio = torch.exp(logp - b_logp[mb])
                 a_mb = b_adv[mb]
@@ -154,9 +162,10 @@ def load_policy(path):
     net.eval()
     rms = RunningMeanStd.from_dict(ckpt['obs_rms'])
 
-    def act(obs):
+    def act(obs, mask=None):
         with torch.no_grad():
-            return int(net.pi(torch.from_numpy(rms.normalize(obs[None])))[0].argmax())
+            m = None if mask is None else torch.as_tensor(np.asarray(mask, bool))[None]
+            return int(masked_logits(net.pi(torch.from_numpy(rms.normalize(obs[None]))), m)[0].argmax())
     return act
 
 

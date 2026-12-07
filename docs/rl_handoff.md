@@ -1,5 +1,7 @@
 # 강화학습 설계 인수인계 (2026-12-07)
 
+> **2차 설계**: 리워드 D안(고속 예산·행동 마스킹)과 도망/idle 혼합 에피소드는 [rl_design_v2.md](rl_design_v2.md)에 있다.
+
 > **갱신 (2026-12-07 밤)**: 아래 6절 "정할 것"은 모두 정해졌다. 구현과 1차 실험도 끝났다.
 > 최신 상태는 [rl_results.md](rl_results.md)를 먼저 읽는다.
 > - 환경 `rl/cat_toy_env.py`, PPO `rl/ppo.py`, DQN `rl/dqn.py`(둘 다 직접 구현), 평가 `rl/evaluate.py`, 실기 실행 초안 `rl/real_runner.py`

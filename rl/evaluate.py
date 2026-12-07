@@ -21,7 +21,7 @@ def random_hold(seed):
     rng = np.random.default_rng(seed)
     state = dict(a=6, left=0)
 
-    def act(obs):
+    def act(obs, mask=None):  # ignores the mask on purpose: the env enforces it (variant D)
         if state['left'] <= 0:
             state['a'], state['left'] = int(rng.integers(13)), int(rng.integers(4, 16))  # hold 0.5-2 s
         state['left'] -= 1
@@ -31,13 +31,16 @@ def random_hold(seed):
 
 BASELINES = {
     'random': random_hold,
-    '255': lambda seed: (lambda obs: 12),
-    'stop': lambda seed: (lambda obs: 6),
+    '255': lambda seed: (lambda obs, mask=None: 12),
+    'stop': lambda seed: (lambda obs, mask=None: 6),
 }
 
 
 def mean_ci(x):
     x = np.asarray(x, float)
+    x = x[np.isfinite(x)]  # e.g. resting-cat metrics are undefined in episodes without a resting cat
+    if not len(x):
+        return dict(mean=float('nan'), ci95=float('nan'))
     half = 1.96 * x.std(ddof=1) / np.sqrt(len(x)) if len(x) > 1 else 0.
     return dict(mean=float(x.mean()), ci95=float(half))
 
@@ -50,9 +53,10 @@ def evaluate(make_policy, episodes, reward_variant='A', action_repeat=2):
         seed = EVAL_SEED0 + e
         act = make_policy(seed)
         obs, info = env.reset(seed=seed)
-        total, trunc = 0., False
+        total, trunc, mask = 0., False, info['action_mask']
         while not trunc:
-            obs, r, _, trunc, step_info = env.step(act(obs))
+            obs, r, _, trunc, step_info = env.step(act(obs, mask))
+            mask = step_info['action_mask']
             total += r
         rows.append(dict(seed=seed, cats=list(info['cats']), ret=total, **step_info['episode_stats']))
     summary = {k: mean_ci([r[k] for r in rows]) for k in ('ret', *EPISODE_KEYS)}
@@ -81,12 +85,15 @@ def main():
     jobs += [(ROOT / 'runs/rl/baselines' / b, BASELINES[b], 2, args.reward_variant) for b in args.baselines]
     for out, make_policy, action_repeat, variant in jobs:
         res = evaluate(make_policy, args.episodes, variant, action_repeat)
+        if out.parent.name == 'baselines' and variant.upper() not in ('A', 'B'):
+            out = out.with_name(f'{out.name}_{variant.upper()}')  # e.g. baselines/random_D
         out.mkdir(parents=True, exist_ok=True)
         (out / 'eval.json').write_text(json.dumps(res, indent=2), encoding='utf-8')
         s = res['summary']
-        print(f"{str(out.relative_to(ROOT)):40s} return {s['ret']['mean']:7.2f}±{s['ret']['ci95']:.2f}  "
+        print(f"{str(out.relative_to(ROOT)):40s} [{variant}] return {s['ret']['mean']:7.2f}±{s['ret']['ci95']:.2f}  "
               f"catch/min {s['catches_per_min']['mean']:5.2f}±{s['catches_per_min']['ci95']:.2f}  "
-              f"|pwm| {s['mean_abs_pwm']['mean']:5.1f}  rev/min {s['reversals_per_min']['mean']:5.2f}", flush=True)
+              f"|pwm| {s['mean_abs_pwm']['mean']:5.1f}  >=210 {s['fast210_frac']['mean']:.0%}  "
+              f"max budget {s['max_budget']['mean']:.2f}  rev/min {s['reversals_per_min']['mean']:5.2f}", flush=True)
 
 
 if __name__ == '__main__':

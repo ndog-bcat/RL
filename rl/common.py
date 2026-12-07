@@ -11,7 +11,10 @@ from torch import nn
 
 ROOT = Path(__file__).resolve().parents[1]
 EPISODE_KEYS = ('catches_per_min', 'contact_frac', 'mean_abs_pwm', 'fast_frac', 'reversals_per_min', 'cat_engaged_frac',
-                'r_caught', 'r_speed', 'r_reversal', 'r_stop', 'r_relative')
+                'r_caught', 'r_speed', 'r_reversal', 'r_stop', 'r_relative',
+                'fast210_frac', 'locked_frac', 'max_budget', 'overrides_per_min', 'episode_mode', 'r_budget',
+                'rest_frac', 'rest_fast_frac', 'rest_reversals_per_min', 'rest_near_frac', 'threat_frac',
+                'need_frac', 'still_noneed_frac', 'noneed_dist_per_min', 'move_need_frac')
 
 
 def set_seed(seed):
@@ -41,6 +44,37 @@ def finished_episodes(infos):
     for i in np.flatnonzero(mask):
         stats = infos['final_info']['episode_stats']
         yield i, infos['final_obs'][i], {k: float(stats[k][i]) for k in EPISODE_KEYS}
+
+
+def action_masks(infos, n_envs, n_actions):
+    """(n_envs, n_actions) bool masks from a vector-env info dict (all allowed if absent).
+
+    With SAME_STEP autoreset the top-level mask of a finished env is its reset mask.
+    """
+    m = infos.get('action_mask')
+    if m is None:
+        return np.ones((n_envs, n_actions), bool)
+    m = np.asarray(m, bool).reshape(n_envs, n_actions).copy()
+    m[~m.any(1)] = True  # never leave an env without a legal action
+    return m
+
+
+def final_action_mask(infos, i, n_actions):
+    """Mask of the true last state of env i (for bootstrapping through truncation)."""
+    fin = infos.get('final_info', {})
+    if 'action_mask' not in fin:
+        return np.ones(n_actions, bool)
+    m = np.asarray(fin['action_mask'][i], bool)
+    return m if m.any() else np.ones(n_actions, bool)
+
+
+def parse_mix(text):
+    """'0.5,0.2,0.2,0.1' -> (chase, idle, continuous[, empty]) tuple; '' -> None (continuous only)."""
+    return tuple(float(x) for x in text.split(',')) if text else None
+
+
+def masked_logits(logits, mask):
+    return logits if mask is None else logits.masked_fill(~mask, -1e9)
 
 
 class RunningMeanStd:

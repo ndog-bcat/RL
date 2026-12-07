@@ -95,6 +95,19 @@ class CatConfig:
     # Optional: while TRACKing, a geometrically possible lunge fires at this
     # rate per second instead of immediately (measured ~0.35/s close+facing).
     track_lunge_rate: float | None = None
+    # REST (RL): a resting cat stays put for a long time (set by rest()); it only turns toward a
+    # toy that comes within alert range, and ambushes at this rate per second while a lunge is
+    # geometrically possible. Videos: ~1/3 of lunges start from standstill, mostly when the toy
+    # came close. The rate itself is NOT measured (randomised per episode in the RL env).
+    rest_ambush_rate: float = 1.
+    rest_alert_margin: float = .3
+    # Interest (RL variant K, an ASSUMPTION): a cat only starts a pursuit (FOLLOW / CUT / LUNGE, or
+    # re-acquiring after SEARCH) if it SAW the toy move within the last `interest_s` seconds; otherwise
+    # it keeps observing (WAIT). None = the original rule (strategy drawn regardless of the toy).
+    # Videos (23 lunges): none followed a toy that stood still for the whole preceding 2 s, but the toy
+    # stood still only 22% of the time there, so this is weak support, not a measurement.
+    interest_s: float | None = None
+    interest_speed: float = .2  # plane units/s of the perceived toy that count as "moving"
     # Pursuit speed = per-pursuit effort (lognormal: median, sigma) scaled by
     # 1+pursuit_toy_gain*(toy_speed-pursuit_toy_ref); capped by follow/cut speed.
     # Measured: pursuit speed barely depends on distance to the toy.
@@ -192,6 +205,7 @@ class CatSimulator:
         self.toy_in_fov,self.toy_occluded = True,False
         self.lunge_trigger = self._draw_lunge_trigger()
         self.lunge_lead = self._draw_lunge_lead()
+        self.t_toy_moved = -1e9  # last time the cat saw the toy moving (interest rule)
         self.track_effort = None
         self.state = 'OBSERVE'
         self.strategy = 'WAIT'
@@ -212,10 +226,55 @@ class CatSimulator:
         self.destination = None
         self.lunge_mode = None
         self.observation_spot = None
+        if self.strategy != 'WAIT' and not self.interested():
+            self.strategy, self.event = 'WAIT', 'strategy_selected:WAIT(toy_still)'
         if self.strategy == 'WAIT':
             self.state,self.remaining = 'OBSERVE',self.rng.uniform(.8,2.)
         else:
             self.state,self.remaining = 'TARGET',self.rng.uniform(.15,.4)
+
+    def interested(self):
+        """Interest rule (CatConfig.interest_s): saw the toy move recently. Always True when off."""
+        c = self.config
+        return c.interest_s is None or self.time - self.t_toy_moved <= c.interest_s
+
+    def rest(self, duration):
+        """Rest in place for `duration` s, then continue with the normal strategy choice."""
+        self.state, self.remaining = 'REST', float(duration)
+        self.strategy, self.lunge_mode, self.destination = 'WAIT', None, None
+        self.vx = self.vy = 0.
+        self.event = 'rest_started'
+
+    def _rest_alerted(self, perceived):
+        return perceived is not None and hypot(perceived.x-self.x, perceived.y-self.y) <=             self.lunge_trigger + self.config.rest_alert_margin
+
+    def start_engaged(self, position, heading, speed, toy):
+        """Start mid-play (RL chase episodes): placed near the toy, already aware of it.
+
+        The strategy is still drawn from strategy_weights exactly as in choose_strategy:
+        WAIT -> observing in place, FOLLOW/CUT -> TRACK, LUNGE -> WAIT_NEAR/APPROACH.
+        The toy sample is pre-loaded as already perceived (older than reaction_delay).
+        """
+        self.x,self.y = position
+        self.heading = self.look = heading
+        self.t_toy_moved = self.time  # already engaged: it has just seen the toy move
+        self.choose_strategy()
+        if self.strategy == 'WAIT':
+            speed = 0.
+        elif self.strategy == 'LUNGE':
+            self.lunge_mode = 'WAIT_NEAR' if self.rng.random()<self.config.lunge_wait_probability else 'RUN_IN'
+            self.state = 'WAIT_NEAR' if self.lunge_mode=='WAIT_NEAR' else 'APPROACH'
+            self.remaining = self.rng.uniform(3.,5.)
+            if self.state == 'WAIT_NEAR':
+                speed = 0.
+        else:
+            self._start_track(self.rng.uniform(self.config.track_duration_min,self.config.track_duration_max))
+        self.vx,self.vy = speed*cos(heading),speed*sin(heading)
+        self.lunge_cd = 0.
+        stamp = self.time-self.config.reaction_delay
+        self.history = deque([(stamp,toy)])
+        self.last_seen = (stamp,toy)
+        self.event = 'engaged_start'
 
     def _draw_lunge_trigger(self):
         c = self.config
@@ -402,6 +461,8 @@ class CatSimulator:
         if not (self.toy_in_fov and not self.toy_occluded) and toy.visible:
             toy = ToyMotion(toy.x,toy.y,toy.vx,toy.vy,False)
         perceived,visible = self._perceive(toy)
+        if visible and hypot(perceived.vx, perceived.vy) >= self.config.interest_speed:
+            self.t_toy_moved = self.time
         self.remaining -= dt
         self.lunge_cd = max(0., self.lunge_cd - dt)
         if perceived:
@@ -410,12 +471,17 @@ class CatSimulator:
             self.look = wrap(self.look+limit(wrap(desired_look-self.look),-rate*dt,rate*dt))
         elif self.state == 'SEARCH':
             self.look = wrap(self.look+2*dt)
-        elif self.config.fov_half_angle is not None and self.state in ('OBSERVE','WAIT_NEAR','TARGET'):
+        elif self.config.fov_half_angle is not None and self.state in ('OBSERVE','WAIT_NEAR','TARGET','REST'):
             # With a limited field of view an idle cat slowly scans; otherwise it
             # could never notice a toy behind it.
             self.look = wrap(self.look+dt)
 
-        if self.state == 'OBSERVE' and self.remaining<=0:
+        if self.state == 'REST':
+            if self.remaining <= 0:
+                self.choose_strategy()
+            elif self._rest_alerted(perceived) and self._try_lunge(perceived, visible, (self.config.rest_ambush_rate, dt)):
+                self.lunge_mode = 'AMBUSH'
+        elif self.state == 'OBSERVE' and self.remaining<=0:
             self.choose_strategy()
         elif self.state == 'TARGET' and self.remaining <= 0:
             if perceived is None:
@@ -448,7 +514,7 @@ class CatSimulator:
         elif self.state == 'COAST' and hypot(self.vx,self.vy)<.04:
             self._after_stop()
         elif self.state == 'SEARCH':
-            if visible:
+            if visible and self.interested():
                 self._start_track(self.rng.uniform(1.,3.))
                 if self.strategy not in ('FOLLOW','CUT'):
                     self.strategy = self.rng.choice(('FOLLOW','CUT'))
@@ -486,7 +552,8 @@ class CatSimulator:
             target = self._aim_point(perceived)
         elif self.state == 'RETURN':
             target,speed = self.destination,self.config.return_speed
-        aim = self._aim_point(perceived) if perceived and self.state in ('TARGET','WAIT_NEAR','OBSERVE') else None
+        aim = self._aim_point(perceived) if perceived and (self.state in ('TARGET','WAIT_NEAR','OBSERVE')
+                                                           or self.state == 'REST' and self._rest_alerted(perceived)) else None
         self._move(target,speed,dt,lunge=self.state=='LUNGE',aim=aim)
         self.time += dt
         return dict(t=self.time,x=self.x,y=self.y,vx=self.vx,vy=self.vy,
