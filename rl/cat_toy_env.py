@@ -29,7 +29,7 @@ on the decision period). Unit: one catch = 1; a minute at PWM 255 = 5 catches.
       episodes besides the 60 s continuous one; evaluation stays continuous.
     - variant S ("snap", docs/rl_design_v2.md section 17): K's reward, situations and masks plus a
       DODGE-DISTANCE penalty for "dodge short" - laps driven since the toy last stood
-      still >= 0.5 s, free up to 0.3 lap, then ((d - 0.3) / 0.3)^2 per second, capped at 1/s (= contact).
+      still >= 0.5 s, free up to 0.2 lap, then ((d - 0.2) / 0.3)^2 per second, capped at 1/s (= contact).
       Episodes as in K (approach 4-8 s).
       SN = S without the 0.4 s command hold (requested/applied 0.7 s reversal gaps stay).
 Episodes never terminate; they are truncated after `episode_seconds` (or the mode's length).
@@ -88,7 +88,7 @@ class RewardWeights:
     budget_w: float = 1.0
     # Variant S: dodge-distance penalty (per second, quadratic above dodge_free laps, capped).
     dodge_w: float = 0.
-    dodge_free: float = 0.3       # laps of free travel per dodge
+    dodge_free: float = 0.2       # laps of free travel per dodge (owner's choice)
     dodge_scale: float = 0.3      # laps above dodge_free where the rate reaches dodge_w
     dodge_cap: float = 1.0        # per second (= one second of contact)
 
@@ -569,7 +569,7 @@ class CatToyEnv(gym.Env):
                              request=self._toy_command() if strict else 0,
                              t_hold=rng.uniform(0, 1) if strict else 9.,
                              # S: the toy may already be part-way into a dodge (preroll / watch coast).
-                             d=rng.uniform(0, .3) if self.guard.cfg.dodge and mode != 'watch' else 0.,
+                             d=rng.uniform(0, .2) if self.guard.cfg.dodge and mode != 'watch' else 0.,
                              t_still=9. if mode == 'watch' else 0.)
         else:
             self.guard.reset(0., 9., self.toy.last_dir if self.v2 else 0,  # legacy variants start undirected
