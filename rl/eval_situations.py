@@ -30,7 +30,8 @@ SITUATIONS = {  # mix over (chase, idle, continuous, empty, watch)
     'continuous': (0, 0, 1, 0, 0),
 }
 KEYS = ('catches_per_min', 'still_noneed_frac', 'noneed_dist_per_min', 'move_need_frac', 'need_frac',
-        'fast210_frac', 'reversals_per_min', 'contact_frac')
+        'fast210_frac', 'reversals_per_min', 'contact_frac',
+        'dodge_laps_mean', 'dodge_laps_max', 'dodges_per_min', 'cmd_changes_per_min', 'speed_changes_per_min')
 SEED0 = 20_000
 
 
@@ -61,7 +62,8 @@ def show(name, res):
         print(f"  {sit:10s} return/min {f['ret_per_min']:7.2f}  catch/min {f['catches_per_min']:5.2f}  "
               f"still(no need) {f['still_noneed_frac']:5.0%}  moved/min(no need) {f['noneed_dist_per_min']:5.1f}  "
               f"moving(need) {f['move_need_frac']:5.0%}  need {f['need_frac']:4.0%}  >=210 {f['fast210_frac']:4.0%}  "
-              f"rev/min {f['reversals_per_min']:5.1f}", flush=True)
+              f"rev/min {f['reversals_per_min']:5.1f}  dodge laps {f['dodge_laps_mean']:4.2f} (max {f['dodge_laps_max']:4.2f})  "
+              f"speed chg/min {f['speed_changes_per_min']:5.1f}", flush=True)
 
 
 def main():

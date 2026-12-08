@@ -25,7 +25,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from rl.cat_toy_env import (CAT_NAMES, GUARD_VARIANTS, STOP_ACTION, STRICT_VARIANTS, THREAT_VARIANTS, STOP_FREE_NO_CAT, K_VARIANTS, CommandGuard, GuardConfig, ThreatGate, bbox_contains, guard_config, reward_weights, speed_cost,
+from rl.cat_toy_env import (CAT_NAMES, GUARD_VARIANTS, STOP_ACTION, STRICT_VARIANTS, THREAT_VARIANTS, STOP_FREE_NO_CAT, K_FAMILY, CommandGuard, GuardConfig, ThreatGate, bbox_contains, guard_config, reward_weights, speed_cost,
                             speed_cost_table)
 from rl.common import ROOT
 from rl.evaluate import load_run_policy
@@ -71,8 +71,8 @@ class RewardTracker:
         self.last_catch = {n: -9. for n in CAT_NAMES}
         self.last_dir = 0
 
-    def step(self, t, dt, toy_xy, cat_boxes, applied, t_stop, budget_rate=0.):
-        w, r = self.w, dict(caught=0., speed=0., reversal=0., stop=0., budget=0.)
+    def step(self, t, dt, toy_xy, cat_boxes, applied, t_stop, budget_rate=0., guard=None):
+        w, r = self.w, dict(caught=0., speed=0., reversal=0., stop=0., budget=0., dodge=0.)
         contact = {}
         for n, box in cat_boxes.items():
             contact[n] = toy_xy is not None and bbox_contains(box, toy_xy, PAD)
@@ -84,6 +84,8 @@ class RewardTracker:
         if self.v2:
             r['speed'] = speed_cost_table(applied, w.speed_per_min) * dt
             r['budget'] = w.budget_w * budget_rate * dt
+            if w.dodge_w and guard is not None:  # variant S: laps since the toy last stood still
+                r['dodge'] = w.dodge_w * guard.dodge_rate(w.dodge_free, w.dodge_scale, w.dodge_cap) * dt
         else:
             r['speed'] = w.speed * speed_cost(applied, w.speed_k) * dt
         if applied and int(np.sign(applied)) != self.last_dir:
@@ -201,7 +203,7 @@ def main():
     log = csv.DictWriter(log_f, fieldnames=fields)
     log.writeheader()
     builder = ObservationBuilder(stop_free_no_cat=variant.upper() in STOP_FREE_NO_CAT,
-                                 stop_feature=variant.upper() not in K_VARIANTS)
+                                 stop_feature=variant.upper() not in K_FAMILY)
     rewards = RewardTracker(variant)  # same reward as training
     # Variant D: same hard limits as training (reversal gap, high-speed budget), from the applied command.
     guard = (CommandGuard(guard_config(variant))
@@ -306,7 +308,7 @@ def main():
                         extra += threat.features()
                 obs = builder.update(dt, toy_xy, cats_xy, applied, prev_request, coast, extra)
                 reward, parts, contact = rewards.step(now - t_start, dt, last_toy, boxes, applied, builder.t_stop,
-                                                      guard.penalty_rate() if guard is not None else 0.)
+                                                      guard.penalty_rate() if guard is not None else 0., guard)
                 if prev_obs is not None:
                     trans['obs'].append(prev_obs); trans['act'].append(prev_act)
                     trans['rew'].append(reward); trans['next_obs'].append(obs)

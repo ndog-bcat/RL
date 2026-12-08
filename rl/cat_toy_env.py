@@ -27,6 +27,12 @@ on the decision period). Unit: one catch = 1; a minute at PWM 255 = 5 catches.
       h reaches 1 lap until it drains to 0.7. Observation gains h and time since last reversal.
       Optional `episode_mix` trains on short chase (cat placed just before a lunge) and idle
       episodes besides the 60 s continuous one; evaluation stays continuous.
+    - variant S ("snap", docs/rl_design_v2.md section 17): K's situations and masks, but "dodge quick
+      and short": one flat movement cost for every nonzero PWM (fast is no dearer per second, so
+      cheaper per distance) plus a DODGE-DISTANCE penalty - laps driven since the toy last stood
+      still >= 0.5 s, free up to 0.3 lap, then ((d - 0.3) / 0.3)^2 per second, capped at 1/s (= contact).
+      Approach (chase) episodes last 20-30 s so running far and re-attracting the cat is seen.
+      SN = S without the 0.4 s command hold (requested/applied 0.7 s reversal gaps stay).
 Episodes never terminate; they are truncated after `episode_seconds` (or the mode's length).
 """
 from collections import deque
@@ -81,6 +87,11 @@ class RewardWeights:
     # (per second at h = 1 lap, quadratic from h = 0.5).
     speed_per_min: tuple = ((180, .5), (195, .8), (210, 2.), (225, 2.5), (240, 3.), (255, 3.5))
     budget_w: float = 1.0
+    # Variant S: dodge-distance penalty (per second, quadratic above dodge_free laps, capped).
+    dodge_w: float = 0.
+    dodge_free: float = 0.3       # laps of free travel per dodge
+    dodge_scale: float = 0.3      # laps above dodge_free where the rate reaches dodge_w
+    dodge_cap: float = 1.0        # per second (= one second of contact)
 
 
 VARIANT_C = dict(speed=15 / 60, speed_k=5.0, reversal=0.02)
@@ -98,9 +109,15 @@ VARIANT_I = dict(reversal=0., stop=0., budget_w=0., speed_per_min=tuple((p, 0.) 
 # KL / KH = movement cost x0.5 / x2 (hyperparameter comparison).
 MOVE_COST_PER_MIN = ((180, 3.), (195, 4.), (210, 6.), (225, 7.), (240, 8.), (255, 9.))  # catches per minute of driving
 K_VARIANTS = {'K': 1., 'KL': .5, 'KH': 2.}
-STRICT_VARIANTS = ('E', 'F', 'G', 'H', 'I', 'J', *K_VARIANTS)       # requested-direction gap (+ command hold, not in I)
-GUARD_VARIANTS = ('D', 'E', 'F', 'G', 'H', 'I', 'J', *K_VARIANTS)   # high-speed budget, masks, guard features
-REST_VARIANTS = ('G', 'H', 'I', 'J', *K_VARIANTS)                   # G = F + resting / ambushing cats (sim cats otherwise rest <= 2 s)
+# Variant S = "dodge quick and short" (section 17). SN = S without the 0.4 s command hold: the hold has
+# no hardware reason (the firmware only delays an opposite drive), so both are trained and compared.
+SNAP_MOVE_PER_MIN = 4.                                   # catches per minute of driving, any nonzero PWM
+S_VARIANTS = ('S', 'SN')
+NO_HOLD_VARIANTS = ('I', 'SN')
+K_FAMILY = (*K_VARIANTS, *S_VARIANTS)                    # K situations, no stop penalty / stop feature
+STRICT_VARIANTS = ('E', 'F', 'G', 'H', 'I', 'J', *K_FAMILY)         # requested-direction gap (+ command hold, not in NO_HOLD)
+GUARD_VARIANTS = ('D', 'E', 'F', 'G', 'H', 'I', 'J', *K_FAMILY)     # high-speed budget, masks, guard features
+REST_VARIANTS = ('G', 'H', 'I', 'J', *K_FAMILY)                     # G = F + resting / ambushing cats (sim cats otherwise rest <= 2 s)
 THREAT_VARIANTS = ('H', 'J')                     # H = G + PWM >= 210 only while a cat is near or closing in
 # J = H + no stop penalty while no cat is detected: the stop timer restarts whenever neither cat is
 # in view, so standing still costs nothing then (on the rig H kept circling slowly with no cat in view).
@@ -133,6 +150,9 @@ def reward_weights(variant):
     if v in K_VARIANTS:
         return RewardWeights(reversal=0., stop=0., budget_w=0.,
                              speed_per_min=tuple((p, c * K_VARIANTS[v]) for p, c in MOVE_COST_PER_MIN))
+    if v in S_VARIANTS:
+        return RewardWeights(reversal=0., stop=0., budget_w=0., dodge_w=1.,
+                             speed_per_min=tuple((p, SNAP_MOVE_PER_MIN) for p, _ in MOVE_COST_PER_MIN))
     if v in ('F', 'G', 'H', 'J'):
         return RewardWeights(**VARIANT_F)
     return RewardWeights(**VARIANT_D) if v in GUARD_VARIANTS else RewardWeights()
@@ -141,7 +161,8 @@ def reward_weights(variant):
 def guard_config(variant):
     """CommandGuard settings per variant (shared by the simulator and the rig)."""
     v = variant.upper()
-    return GuardConfig(strict=v in STRICT_VARIANTS, hold_s=0. if v == 'I' else GuardConfig.hold_s)
+    return GuardConfig(strict=v in STRICT_VARIANTS, hold_s=0. if v in NO_HOLD_VARIANTS else GuardConfig.hold_s,
+                       dodge=v in S_VARIANTS)
 
 
 def speed_cost_table(pwm, table):
@@ -168,6 +189,10 @@ class GuardConfig:
     # applied-reversal rule never fired, but the motor stuttered in coast ~30% of the time.
     strict: bool = False
     hold_s: float = 0.4           # s: keep a new command this long (only speeding up to >= fast_pwm escapes)
+    # Variant S: dodge distance `d` = laps driven since the toy last stood still (applied PWM 0)
+    # for still_reset_s. Always tracked (evaluation metric); observed only when dodge is on.
+    dodge: bool = False
+    still_reset_s: float = 0.5
 
 
 class CommandGuard:
@@ -182,7 +207,7 @@ class CommandGuard:
         self.cfg = cfg or GuardConfig()
         self.reset()
 
-    def reset(self, h=0., t_rev=9., last_dir=0, locked=None, request=0, t_hold=9.):
+    def reset(self, h=0., t_rev=9., last_dir=0, locked=None, request=0, t_hold=9., d=0., t_still=9.):
         self.h, self.t_rev, self.last_dir = float(h), float(t_rev), int(last_dir)
         self.locked = self.h >= self.cfg.lock if locked is None else bool(locked)
         # Requested-command state (strict): current request, last nonzero requested direction,
@@ -190,6 +215,8 @@ class CommandGuard:
         self.request, self.t_hold = int(request), float(t_hold)
         self.req_dir = int(np.sign(request)) or int(last_dir)
         self.t_req_flip = float(t_rev)
+        self.d, self.t_still = float(d), float(t_still)
+        self.dodges = []          # finished dodge lengths in laps (metric)
 
     def on_request(self, pwm):
         pwm = int(pwm)
@@ -213,6 +240,14 @@ class CommandGuard:
             if self.last_dir and d != self.last_dir:
                 rev, self.t_rev = True, 0.
             self.last_dir = d
+        if applied:
+            self.d += moved / PERIMETER
+            self.t_still = 0.
+        else:
+            self.t_still += dt
+            if self.t_still >= c.still_reset_s - 1e-9 and self.d > 0:
+                self.dodges.append(self.d)
+                self.d = 0.
         if abs(applied) >= c.fast_pwm:
             self.h += moved / PERIMETER
         else:
@@ -226,6 +261,10 @@ class CommandGuard:
     def penalty_rate(self):
         c = self.cfg
         return max(0., (self.h - c.soft) / (c.lock - c.soft)) ** 2
+
+    def dodge_rate(self, free, scale, cap):
+        """Variant S penalty per second (before dodge_w): 0 up to `free` laps, then quadratic, capped."""
+        return min(cap, max(0., (self.d - free) / scale) ** 2)
 
     def mask(self):
         c, m = self.cfg, np.ones(len(ACTIONS), bool)
@@ -249,6 +288,8 @@ class CommandGuard:
         f = [min(self.h, 1.5), min(self.t_rev, 1.)]
         if self.cfg.strict:
             f += [min(self.t_req_flip, 1.), min(self.t_hold, 1.)]
+        if self.cfg.dodge:
+            f += [min(self.d, 1.5), min(self.t_still, self.cfg.still_reset_s) / self.cfg.still_reset_s]
         return f
 
 
@@ -368,7 +409,8 @@ class CatToyEnv(gym.Env):
         self.v2 = self.variant in GUARD_VARIANTS
         self.rest_sim = self.variant in REST_VARIANTS
         self.stop_free_no_cat = self.variant in STOP_FREE_NO_CAT
-        self.k_variant = self.variant in K_VARIANTS
+        self.k_variant = self.variant in K_FAMILY
+        self.chase_s = (20., 30.) if self.variant in S_VARIANTS else (4., 8.)
         self.stop_feature = not self.k_variant  # the stop timer only matters with a stop penalty
         # K situations: cats pursue only after seeing the toy move, idle cats rest the whole episode.
         # None = by variant; True lets an older policy be evaluated in K's situations (rl/eval_situations.py).
@@ -482,8 +524,9 @@ class CatToyEnv(gym.Env):
         self.stats = dict(catches=0, contact_s=0., abs_pwm=0., fast_s=0., fast210_s=0., locked_s=0., max_h=0.,
                           rest_s=0., rest_fast_s=0., rest_reversals=0, rest_near_s=0., threat_s=0.,
                           need_s=0., need_move_s=0., noneed_s=0., noneed_still_s=0., noneed_dist=0.,
-                          reversals=0, overrides=0, cat_engaged_s=0.,
-                          **{f'r_{k}': 0. for k in ('caught', 'speed', 'reversal', 'stop', 'relative', 'budget')})
+                          reversals=0, overrides=0, cat_engaged_s=0., cmd_changes=0, speed_changes=0,
+                          **{f'r_{k}': 0. for k in ('caught', 'speed', 'reversal', 'stop', 'relative', 'budget', 'dodge')})
+        self.guard.dodges = []
 
     def action_mask(self):
         m = self.guard.mask() if self.v2 else np.ones(len(ACTIONS), bool)
@@ -512,7 +555,7 @@ class CatToyEnv(gym.Env):
             modes = ('chase', 'idle', 'continuous', 'empty', 'watch')[:len(self.episode_mix)]
             mode = modes[int(rng.choice(len(modes), p=self.episode_mix))]
         self.mode = mode
-        seconds = {'chase': rng.uniform(4, 8), 'idle': rng.uniform(10, 30 if self.rest_sim else 20),
+        seconds = {'chase': rng.uniform(*self.chase_s), 'idle': rng.uniform(10, 30 if self.rest_sim else 20),
                    'empty': rng.uniform(10, 20), 'watch': rng.uniform(10, 30)}.get(mode, self.episode_seconds)
         strict = self.guard.cfg.strict
         if mode != 'continuous':
@@ -527,7 +570,10 @@ class CatToyEnv(gym.Env):
             self.guard.reset(h, t_rev, self.toy.last_dir,
                              locked=h > self.guard.cfg.unlock and rng.random() < .3,
                              request=self._toy_command() if strict else 0,
-                             t_hold=rng.uniform(0, 1) if strict else 9.)
+                             t_hold=rng.uniform(0, 1) if strict else 9.,
+                             # S: the toy may already be part-way into a dodge (preroll / watch coast).
+                             d=rng.uniform(0, .3) if self.guard.cfg.dodge and mode != 'watch' else 0.,
+                             t_still=9. if mode == 'watch' else 0.)
         else:
             self.guard.reset(0., 9., self.toy.last_dir if self.v2 else 0,  # legacy variants start undirected
                              request=self._toy_command() if strict else 0)
@@ -661,8 +707,12 @@ class CatToyEnv(gym.Env):
             action = STOP_ACTION
             self.stats['overrides'] += 1
         req = int(ACTIONS[action])
+        if req != self.guard.request:
+            self.stats['cmd_changes'] += 1
+            if req and self.guard.request and np.sign(req) == np.sign(self.guard.request):
+                self.stats['speed_changes'] += 1  # same direction, different PWM
         self.guard.on_request(req)
-        r = dict(caught=0., speed=0., reversal=0., stop=0., relative=0., budget=0.)
+        r = dict(caught=0., speed=0., reversal=0., stop=0., relative=0., budget=0., dodge=0.)
         self.prev_req = req
         sub, cat_dt = 2, self.toy_dt / 2
         contact_any = False
@@ -683,6 +733,8 @@ class CatToyEnv(gym.Env):
             if self.v2:
                 r['speed'] += speed_cost_table(applied, w.speed_per_min) * self.toy_dt
                 r['budget'] += w.budget_w * self.guard.penalty_rate() * self.toy_dt
+                if w.dodge_w:
+                    r['dodge'] += w.dodge_w * self.guard.dodge_rate(w.dodge_free, w.dodge_scale, w.dodge_cap) * self.toy_dt
             else:
                 r['speed'] += w.speed * speed_cost(applied, w.speed_k) * self.toy_dt
             for s in range(sub):
@@ -758,6 +810,7 @@ class CatToyEnv(gym.Env):
     def episode_stats(self):
         minutes = self.k * self.decision_dt / 60
         st, sec = self.stats, minutes * 60
+        dodges = self.guard.dodges + ([self.guard.d] if self.guard.d > 0 else [])  # unfinished one counts too
         return dict(catches_per_min=st['catches'] / minutes, contact_frac=st['contact_s'] / sec,
                     mean_abs_pwm=st['abs_pwm'] / sec, fast_frac=st['fast_s'] / sec, reversals_per_min=st['reversals'] / minutes,
                     cat_engaged_frac=st['cat_engaged_s'] / sec,
@@ -771,4 +824,8 @@ class CatToyEnv(gym.Env):
                     still_noneed_frac=st['noneed_still_s'] / st['noneed_s'] if st['noneed_s'] else float('nan'),
                     noneed_dist_per_min=st['noneed_dist'] / (st['noneed_s'] / 60) if st['noneed_s'] else float('nan'),
                     move_need_frac=st['need_move_s'] / st['need_s'] if st['need_s'] else float('nan'),
+                    cmd_changes_per_min=st['cmd_changes'] / minutes, speed_changes_per_min=st['speed_changes'] / minutes,
+                    dodge_laps_mean=float(np.mean(dodges)) if dodges else float('nan'),
+                    dodge_laps_max=float(np.max(dodges)) if dodges else float('nan'),
+                    dodges_per_min=len(dodges) / minutes,
                     **{k: v for k, v in st.items() if k.startswith('r_')})
