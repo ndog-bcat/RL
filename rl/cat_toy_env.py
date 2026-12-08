@@ -31,7 +31,7 @@ on the decision period). Unit: one catch = 1; a minute at PWM 255 = 5 catches.
       and short": one flat movement cost for every nonzero PWM (fast is no dearer per second, so
       cheaper per distance) plus a DODGE-DISTANCE penalty - laps driven since the toy last stood
       still >= 0.5 s, free up to 0.3 lap, then ((d - 0.3) / 0.3)^2 per second, capped at 1/s (= contact).
-      Approach (chase) episodes last 20-30 s so running far and re-attracting the cat is seen.
+      Episodes as in K (approach 4-8 s).
       SN = S without the 0.4 s command hold (requested/applied 0.7 s reversal gaps stay).
 Episodes never terminate; they are truncated after `episode_seconds` (or the mode's length).
 """
@@ -410,7 +410,6 @@ class CatToyEnv(gym.Env):
         self.rest_sim = self.variant in REST_VARIANTS
         self.stop_free_no_cat = self.variant in STOP_FREE_NO_CAT
         self.k_variant = self.variant in K_FAMILY
-        self.chase_s = (20., 30.) if self.variant in S_VARIANTS else (4., 8.)
         self.stop_feature = not self.k_variant  # the stop timer only matters with a stop penalty
         # K situations: cats pursue only after seeing the toy move, idle cats rest the whole episode.
         # None = by variant; True lets an older policy be evaluated in K's situations (rl/eval_situations.py).
@@ -555,7 +554,7 @@ class CatToyEnv(gym.Env):
             modes = ('chase', 'idle', 'continuous', 'empty', 'watch')[:len(self.episode_mix)]
             mode = modes[int(rng.choice(len(modes), p=self.episode_mix))]
         self.mode = mode
-        seconds = {'chase': rng.uniform(*self.chase_s), 'idle': rng.uniform(10, 30 if self.rest_sim else 20),
+        seconds = {'chase': rng.uniform(4, 8), 'idle': rng.uniform(10, 30 if self.rest_sim else 20),
                    'empty': rng.uniform(10, 20), 'watch': rng.uniform(10, 30)}.get(mode, self.episode_seconds)
         strict = self.guard.cfg.strict
         if mode != 'continuous':
