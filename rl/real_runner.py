@@ -28,6 +28,7 @@ import numpy as np
 from rl.cat_toy_env import (CAT_NAMES, GUARD_VARIANTS, STOP_ACTION, STRICT_VARIANTS, THREAT_VARIANTS, STOP_FREE_NO_CAT, K_FAMILY, CommandGuard, GuardConfig, ThreatGate, bbox_contains, guard_config, reward_weights, speed_cost,
                             speed_cost_table)
 from rl.common import ROOT
+from dynamics.raw_pwm import WAITING_STATES
 from rl.evaluate import load_run_policy
 from rl.observation import ObservationBuilder
 from scripts.run_cat_toy_sim import ACTIONS, PLANE
@@ -159,6 +160,9 @@ def main():
     ap.add_argument('--opener', action='store_true',
                     help="run the owner's attraction routine first (+0.5, -1, +0.5, -1, +1 laps, stops between)")
     ap.add_argument('--opener-pwm', type=int, default=210, help='opener PWM (an action value; >= 200 by default 210)')
+    ap.add_argument('--sample-actions', action='store_true',
+                    help='sample policy actions from its distribution instead of the greedy argmax '
+                         '(stochastic behaviour policy, for off-policy data collection)')
     ap.add_argument('--periodic-s', type=float, default=None,
                     help='every this many seconds: scripted routine (forward 1 lap, reverse half a lap), then the policy again')
     ap.add_argument('--periodic-pwm', type=int, default=225, help='routine PWM (an action value)')
@@ -174,6 +178,13 @@ def main():
     out = ROOT / 'runs/rl/real' / datetime.now().strftime('%Y%m%d_%H%M%S')
     out.mkdir(parents=True)
     make_policy, repeat, variant = load_run_policy(args.run)
+    # Behaviour probabilities for later off-policy learning (PPO runs only; DQN has no policy distribution).
+    run_cfg = json.loads((Path(args.run) / 'config.json').read_text(encoding='utf-8'))
+    policy_dist = None
+    if run_cfg.get('algo') == 'ppo':
+        from rl.ppo import load_policy_dist
+        policy_dist = load_policy_dist(Path(args.run) / 'model.pt')
+    sample_rng = np.random.default_rng()
     policy = make_policy(0)
     decision_dt = repeat / 15
     pcfg = json.loads(args.pivot_config.read_text(encoding='utf-8')) if args.pivot_config else {}
@@ -197,21 +208,27 @@ def main():
     fields = ['k', 't', 'dt', 'capture_lag_s', 'infer_s', 'toy_seen', 'toy_x', 'toy_y',
               *[f'{n}_{c}' for n in CAT_NAMES for c in ('seen', 'x', 'y', 'contact')],
               'action', 'requested_pwm', 'applied_pwm', 'coast_frac', 't_stop', 'reward',
-              'r_caught', 'r_speed', 'r_reversal', 'r_stop', 'r_budget', 'budget_h', 'masked_override', 'motor_state',
+              'r_caught', 'r_speed', 'r_reversal', 'r_stop', 'r_budget', 'r_dodge', 'dodge_d', 'budget_h', 'masked_override', 'motor_state',
               'threat_now', 'fast_allowed', 'opener_segment', 'control', 'frame_t']
     log_f = (out / 'decisions.csv').open('w', newline='', encoding='utf-8')
     log = csv.DictWriter(log_f, fieldnames=fields)
     log.writeheader()
-    builder = ObservationBuilder(stop_free_no_cat=variant.upper() in STOP_FREE_NO_CAT,
-                                 stop_feature=variant.upper() not in K_FAMILY)
-    rewards = RewardTracker(variant)  # same reward as training
-    # Variant D: same hard limits as training (reversal gap, high-speed budget), from the applied command.
-    guard = (CommandGuard(guard_config(variant))
-             if variant.upper() in GUARD_VARIANTS else None)
-    guard_toy = None
     # Variant H: high speed only while a detected cat is near or approaching (same ThreatGate as training).
     threat_features = variant.upper() in THREAT_VARIANTS
-    threat = ThreatGate() if (threat_features or args.threat_gate) and guard is not None else None
+
+    def fresh_state():
+        """Everything the policy remembers: frame history, reward trackers, guard (budget h, dodge d, timers),
+        threat gate. Built at the start and again when the motor link comes back (a fresh start)."""
+        b = ObservationBuilder(stop_free_no_cat=variant.upper() in STOP_FREE_NO_CAT,
+                               stop_feature=variant.upper() not in K_FAMILY)
+        r = RewardTracker(variant)  # same reward as training
+        # Variant D: same hard limits as training (reversal gap, high-speed budget), from the applied command.
+        g = CommandGuard(guard_config(variant)) if variant.upper() in GUARD_VARIANTS else None
+        th = ThreatGate() if (threat_features or args.threat_gate) and g is not None else None
+        return b, r, g, th
+
+    builder, rewards, guard, threat = fresh_state()
+    guard_toy = None
     if args.opener:
         from rl.opener import Opener, OpenerConfig
         opener = Opener(OpenerConfig(pwm=args.opener_pwm))
@@ -224,11 +241,14 @@ def main():
         routine.done, next_routine = True, args.periodic_s
     # With --opener: no cat in view -> stop; still none after rewait_s -> opener again; a cat -> policy.
     last_cat_t, wait_since = None, None
-    trans = dict(obs=[], act=[], rew=[], next_obs=[])
+    trans = dict(obs=[], act=[], rew=[], next_obs=[], pi_probs=[], mask=[], behavior_prob=[], control=[], override=[],
+                 segment_end=[])
+    was_paused, pauses = False, 0
+    CONTROL_CODE = {'policy': 0, 'routine': 1, 'opener': 2, 'wait': 3}
     title = 'RL policy | F: start  R: resume hold  Q/Esc: stop'
     H = None
     started, t_start, t_last, next_decision = False, None, None, 0.
-    prev_obs = prev_act = None
+    prev_obs = prev_act = prev_info = None
     prev_request, last_toy, k = 0, None, 0
     markers, last_pivot_check = [], 0.
     error = ''
@@ -290,6 +310,41 @@ def main():
                 cats = pick_cats(objects)
                 cats_xy = {n: to_plane(H, [o['center']])[0] for n, o in cats.items()}
                 boxes = {n: plane_box(H, o['xyxy']) for n, o in cats.items()}
+                if motor and status.get('state') in WAITING_STATES:
+                    # Link down / reboot or control hold: the motor cannot be driven, so the policy neither acts
+                    # nor records transitions; when the link is back everything restarts as at the start.
+                    t_last = now
+                    if not was_paused:
+                        was_paused, pauses = True, pauses + 1
+                        if trans['segment_end']:
+                            trans['segment_end'][-1] = 1
+                        prev_obs = prev_act = prev_info = None
+                        if runner_log is not None:
+                            runner_log.write(dict(event='pause', t=now - t_start, state=status.get('state')))
+                    row = dict(k=k, t=round(now - t_start, 4), capture_lag_s=round(now - packet[1], 4), infer_s=round(infer_s, 4),
+                               toy_seen=int(toy_xy is not None), toy_x=None if toy_xy is None else round(float(toy_xy[0]), 4),
+                               toy_y=None if toy_xy is None else round(float(toy_xy[1]), 4), action=STOP_ACTION,
+                               requested_pwm=0, applied_pwm=int(status.get('applied_action', 0)),
+                               motor_state=status.get('state', ''), control='paused', frame_t=round(packet[1], 4))
+                    for n in CAT_NAMES:
+                        xy = cats_xy.get(n)
+                        row.update({f'{n}_seen': int(xy is not None), f'{n}_x': None if xy is None else round(float(xy[0]), 4),
+                                    f'{n}_y': None if xy is None else round(float(xy[1]), 4)})
+                    log.writerow(row)
+                    k += 1
+                    continue
+                if was_paused:
+                    was_paused = False
+                    builder, rewards, guard, threat = fresh_state()
+                    guard_toy, prev_request, t_last = None, 0, None
+                    t_run = now - t_start
+                    if routine is not None:  # the periodic routine restarts its clock too
+                        routine.done, next_routine = True, t_run + args.periodic_s
+                    if opener is not None:  # and the opener runs again, as at the start
+                        opener.reset()
+                        wait_since, last_cat_t = None, None
+                    if runner_log is not None:
+                        runner_log.write(dict(event='fresh_start', t=t_run, pauses=pauses))
                 applied = int(status.get('applied_action', 0)) if motor else prev_request
                 coast = (status.get('remaining_s', 0.) / .2) if motor and status.get('state') == 'REVERSING' else 0.
                 dt = decision_dt if t_last is None else now - t_last
@@ -312,10 +367,14 @@ def main():
                 if prev_obs is not None:
                     trans['obs'].append(prev_obs); trans['act'].append(prev_act)
                     trans['rew'].append(reward); trans['next_obs'].append(obs)
+                    for key, v in prev_info.items():
+                        trans[key].append(v)
+                    trans['segment_end'].append(0)
                 mask = guard.mask() if guard is not None else None
                 if threat is not None:
                     mask = threat.restrict(mask, guard.request, guard.cfg.fast_pwm)
                 opener_seg, control = None, 'policy'
+                policy_mask = mask  # the policy's own mask, before a scripted controller clears it
                 t_run = now - t_start
                 if cats_xy or last_cat_t is None:
                     last_cat_t = t_run  # a cat in view (or the run just started)
@@ -344,6 +403,7 @@ def main():
                     mask = None
                     if routine.done and guard is not None:
                         guard.h, guard.locked = 0., False  # the routine spends no high-speed budget
+                        guard.d = guard.seg = 0.  # ... nor the policy's dodge distance (S): it is not the policy's dodge
                 elif opener is not None and opener.done and wait_since is not None:
                     control = 'wait'
                     action = STOP_ACTION  # no cat: stand still (always legal)
@@ -357,10 +417,16 @@ def main():
                     if opener.done:
                         if guard is not None:
                             guard.h, guard.locked = 0., False  # as in training: the opener spends no budget
+                            guard.d = guard.seg = 0.  # nor dodge distance
                         if runner_log is not None:
                             runner_log.write(dict(event="opener_done", t=now - t_start))
                 else:
                     action = policy(obs, mask)
+                probs = policy_dist(obs, policy_mask) if policy_dist is not None else None
+                behavior_prob = 1.  # greedy policy and scripted controllers are deterministic
+                if control == 'policy' and args.sample_actions and probs is not None:
+                    action = int(sample_rng.choice(len(probs), p=probs / probs.sum()))
+                    behavior_prob = float(probs[action])
                 override = mask is not None and not mask[action]
                 if override:
                     action = STOP_ACTION  # never send a masked command to the motor
@@ -375,7 +441,7 @@ def main():
                            toy_y=None if last_toy is None else round(float(last_toy[1]), 4),
                            action=action, requested_pwm=pwm, applied_pwm=applied, coast_frac=round(coast, 3),
                            t_stop=round(builder.t_stop, 3), reward=round(reward, 5),
-                           budget_h=None if guard is None else round(guard.h, 3), masked_override=int(override),
+                           budget_h=None if guard is None else round(guard.h, 3), dodge_d=None if guard is None else round(guard.d, 3), masked_override=int(override),
                            motor_state='DRY_RUN' if dry else status.get('state', ''),
                            threat_now=None if threat is None else int(threat.now),
                            fast_allowed=None if threat is None else int(threat.allowed),
@@ -387,6 +453,9 @@ def main():
                                 f'{n}_y': None if xy is None else round(float(xy[1]), 4), f'{n}_contact': int(contact.get(n, False))})
                 log.writerow(row)
                 prev_obs, prev_act, prev_request, k = obs, action, pwm, k + 1
+                prev_info = dict(pi_probs=probs if probs is not None else np.full(len(ACTIONS), np.nan, np.float32),
+                                 mask=np.ones(len(ACTIONS), bool) if policy_mask is None else np.asarray(policy_mask, bool),
+                                 behavior_prob=behavior_prob, control=CONTROL_CODE[control], override=int(override))
                 if now - t_start >= args.seconds:
                     break
             view = cv2.resize(frame, (960, 540))
@@ -415,7 +484,19 @@ def main():
             np.savez_compressed(out / 'transitions.npz', obs=np.array(trans['obs'], np.float32),
                                 act=np.array(trans['act'], np.int64), rew=np.array(trans['rew'], np.float32),
                                 next_obs=np.array(trans['next_obs'], np.float32),
-                                done=np.zeros(len(trans['obs']), np.float32))
+                                done=np.zeros(len(trans['obs']), np.float32),
+                                # 1 = last transition before a motor-link pause (or the end of the run): the next
+                                # transition starts a fresh history, so do not bootstrap across it (truncation, not done).
+                                segment_end=np.r_[trans['segment_end'][:-1], 1].astype(np.int8),
+                                # Off-policy extras: pi_probs = the policy's masked distribution at the decision
+                                # (pi_old for importance sampling; NaN for DQN runs), mask = its action mask,
+                                # behavior_prob = probability of the logged action under what actually chose it
+                                # (1 for the greedy policy and scripted control; pi_probs[act] with --sample-actions),
+                                # control = 0 policy / 1 routine / 2 opener / 3 wait, override = masked action replaced by stop.
+                                pi_probs=np.array(trans['pi_probs'], np.float32), mask=np.array(trans['mask'], bool),
+                                behavior_prob=np.array(trans['behavior_prob'], np.float32),
+                                control=np.array(trans['control'], np.int8), override=np.array(trans['override'], np.int8),
+                                sample_actions=np.array(bool(args.sample_actions)))
         (out / 'config.json').write_text(json.dumps(dict(
             run=str(args.run), reward_variant=variant, dry_run=dry, source=str(args.source) if args.source else None, seconds=args.seconds,
             threat_gate=threat is not None, opener=args.opener, opener_pwm=args.opener_pwm if args.opener else None,

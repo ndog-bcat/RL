@@ -169,6 +169,26 @@ def load_policy(path):
     return act
 
 
+def load_policy_dist(path):
+    """The policy's full action distribution (masked softmax), for logging behaviour probabilities.
+
+    load_policy() acts greedily; this returns probs(obs, mask) -> float32 array over the actions, so a
+    later off-policy update (importance sampling) can use pi_old(a|s) of the logged transitions.
+    """
+    ckpt = torch.load(path, map_location='cpu', weights_only=False)
+    net = ActorCritic(ckpt['obs_dim'], ckpt['n_actions'], tuple(ckpt['config']['hidden']))
+    net.load_state_dict(ckpt['state_dict'])
+    net.eval()
+    rms = RunningMeanStd.from_dict(ckpt['obs_rms'])
+
+    def probs(obs, mask=None):
+        with torch.no_grad():
+            m = None if mask is None else torch.as_tensor(np.asarray(mask, bool))[None]
+            logits = masked_logits(net.pi(torch.from_numpy(rms.normalize(np.asarray(obs, np.float32)[None]))), m)
+            return torch.softmax(logits, -1)[0].numpy().astype(np.float32)
+    return probs
+
+
 def main():
     ap = argparse.ArgumentParser()
     for k, v in asdict(PPOConfig()).items():

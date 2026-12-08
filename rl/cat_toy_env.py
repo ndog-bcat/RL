@@ -28,8 +28,8 @@ on the decision period). Unit: one catch = 1; a minute at PWM 255 = 5 catches.
       Optional `episode_mix` trains on short chase (cat placed just before a lunge) and idle
       episodes besides the 60 s continuous one; evaluation stays continuous.
     - variant S ("snap", docs/rl_design_v2.md section 17): K's reward, situations and masks plus a
-      DODGE-DISTANCE penalty for "dodge short" - laps driven since the toy last stood
-      still >= 0.5 s, free up to 0.2 lap, then ((d - 0.2) / 0.3)^2 per second, capped at 1/s (= contact).
+      DODGE-DISTANCE penalty for "dodge short" - d = laps driven, leaking 0.1 lap/s while the toy
+      stands still; free up to 0.2 lap, then ((d - 0.2) / 0.3)^2 per second, capped at 1/s (= contact).
       Episodes as in K (approach 4-8 s).
       SN = S without the 0.4 s command hold (requested/applied 0.7 s reversal gaps stay).
 Episodes never terminate; they are truncated after `episode_seconds` (or the mode's length).
@@ -110,7 +110,8 @@ MOVE_COST_PER_MIN = ((180, 3.), (195, 4.), (210, 6.), (225, 7.), (240, 8.), (255
 K_VARIANTS = {'K': 1., 'KL': .5, 'KH': 2.}
 # Variant S = "dodge quick and short" (section 17). SN = S without the 0.4 s command hold: the hold has
 # no hardware reason (the firmware only delays an opposite drive), so both are trained and compared.
-S_VARIANTS = ('S', 'SN')
+S_VARIANTS = ('S', 'SN', 'S2')
+FAST_LEAK_VARIANTS = {'S2': .15}  # S2 = S with the dodge bucket draining 0.15 laps/s (S: 0.1)
 NO_HOLD_VARIANTS = ('I', 'SN')
 K_FAMILY = (*K_VARIANTS, *S_VARIANTS)                    # K situations, no stop penalty / stop feature
 STRICT_VARIANTS = ('E', 'F', 'G', 'H', 'I', 'J', *K_FAMILY)         # requested-direction gap (+ command hold, not in NO_HOLD)
@@ -160,7 +161,7 @@ def guard_config(variant):
     """CommandGuard settings per variant (shared by the simulator and the rig)."""
     v = variant.upper()
     return GuardConfig(strict=v in STRICT_VARIANTS, hold_s=0. if v in NO_HOLD_VARIANTS else GuardConfig.hold_s,
-                       dodge=v in S_VARIANTS)
+                       dodge=v in S_VARIANTS, dodge_leak=FAST_LEAK_VARIANTS.get(v, GuardConfig.dodge_leak))
 
 
 def speed_cost_table(pwm, table):
@@ -187,9 +188,13 @@ class GuardConfig:
     # applied-reversal rule never fired, but the motor stuttered in coast ~30% of the time.
     strict: bool = False
     hold_s: float = 0.4           # s: keep a new command this long (only speeding up to >= fast_pwm escapes)
-    # Variant S: dodge distance `d` = laps driven since the toy last stood still (applied PWM 0)
-    # for still_reset_s. Always tracked (evaluation metric); observed only when dodge is on.
+    # Variant S: dodge distance `d` (laps) = a leaky bucket: driving adds the laps moved, standing still
+    # (applied PWM 0) drains it at dodge_leak laps/s. A hard reset after a short stop let "run 0.7 s,
+    # stop 0.53 s, repeat" cover ~4 laps/min with no penalty; with the leak a 2 s rest restores one free
+    # 0.2-lap dodge. Observed only when dodge is on.
+    # Metric (all variants): a dodge = the laps driven between two stops of >= still_reset_s.
     dodge: bool = False
+    dodge_leak: float = .1        # laps/s drained while standing still
     still_reset_s: float = 0.5
 
 
@@ -214,6 +219,7 @@ class CommandGuard:
         self.req_dir = int(np.sign(request)) or int(last_dir)
         self.t_req_flip = float(t_rev)
         self.d, self.t_still = float(d), float(t_still)
+        self.seg = 0.             # laps of the dodge in progress (metric)
         self.dodges = []          # finished dodge lengths in laps (metric)
 
     def on_request(self, pwm):
@@ -240,12 +246,14 @@ class CommandGuard:
             self.last_dir = d
         if applied:
             self.d += moved / PERIMETER
+            self.seg += moved / PERIMETER
             self.t_still = 0.
         else:
             self.t_still += dt
-            if self.t_still >= c.still_reset_s - 1e-9 and self.d > 0:
-                self.dodges.append(self.d)
-                self.d = 0.
+            self.d = max(0., self.d - c.dodge_leak * dt)
+            if self.t_still >= c.still_reset_s - 1e-9 and self.seg > 0:
+                self.dodges.append(self.seg)
+                self.seg = 0.
         if abs(applied) >= c.fast_pwm:
             self.h += moved / PERIMETER
         else:
@@ -641,6 +649,7 @@ class CatToyEnv(gym.Env):
         finally:
             self._scripted = False
         self.guard.h, self.guard.locked = 0., False  # the opener does not spend the high-speed budget
+        self.guard.d = self.guard.seg = 0.  # nor the dodge distance (variant S)
         self.opener_s = self.k * self.decision_dt
         self._reset_stats()
         return obs
@@ -807,7 +816,7 @@ class CatToyEnv(gym.Env):
     def episode_stats(self):
         minutes = self.k * self.decision_dt / 60
         st, sec = self.stats, minutes * 60
-        dodges = self.guard.dodges + ([self.guard.d] if self.guard.d > 0 else [])  # unfinished one counts too
+        dodges = self.guard.dodges + ([self.guard.seg] if self.guard.seg > 0 else [])  # unfinished one counts too
         return dict(catches_per_min=st['catches'] / minutes, contact_frac=st['contact_s'] / sec,
                     mean_abs_pwm=st['abs_pwm'] / sec, fast_frac=st['fast_s'] / sec, reversals_per_min=st['reversals'] / minutes,
                     cat_engaged_frac=st['cat_engaged_s'] / sec,
