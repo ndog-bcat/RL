@@ -27,9 +27,8 @@ on the decision period). Unit: one catch = 1; a minute at PWM 255 = 5 catches.
       h reaches 1 lap until it drains to 0.7. Observation gains h and time since last reversal.
       Optional `episode_mix` trains on short chase (cat placed just before a lunge) and idle
       episodes besides the 60 s continuous one; evaluation stays continuous.
-    - variant S ("snap", docs/rl_design_v2.md section 17): K's situations and masks, but "dodge quick
-      and short": one flat movement cost for every nonzero PWM (fast is no dearer per second, so
-      cheaper per distance) plus a DODGE-DISTANCE penalty - laps driven since the toy last stood
+    - variant S ("snap", docs/rl_design_v2.md section 17): K's reward, situations and masks plus a
+      DODGE-DISTANCE penalty for "dodge short" - laps driven since the toy last stood
       still >= 0.5 s, free up to 0.3 lap, then ((d - 0.3) / 0.3)^2 per second, capped at 1/s (= contact).
       Episodes as in K (approach 4-8 s).
       SN = S without the 0.4 s command hold (requested/applied 0.7 s reversal gaps stay).
@@ -111,7 +110,6 @@ MOVE_COST_PER_MIN = ((180, 3.), (195, 4.), (210, 6.), (225, 7.), (240, 8.), (255
 K_VARIANTS = {'K': 1., 'KL': .5, 'KH': 2.}
 # Variant S = "dodge quick and short" (section 17). SN = S without the 0.4 s command hold: the hold has
 # no hardware reason (the firmware only delays an opposite drive), so both are trained and compared.
-SNAP_MOVE_PER_MIN = 4.                                   # catches per minute of driving, any nonzero PWM
 S_VARIANTS = ('S', 'SN')
 NO_HOLD_VARIANTS = ('I', 'SN')
 K_FAMILY = (*K_VARIANTS, *S_VARIANTS)                    # K situations, no stop penalty / stop feature
@@ -152,7 +150,7 @@ def reward_weights(variant):
                              speed_per_min=tuple((p, c * K_VARIANTS[v]) for p, c in MOVE_COST_PER_MIN))
     if v in S_VARIANTS:
         return RewardWeights(reversal=0., stop=0., budget_w=0., dodge_w=1.,
-                             speed_per_min=tuple((p, SNAP_MOVE_PER_MIN) for p, _ in MOVE_COST_PER_MIN))
+                             speed_per_min=MOVE_COST_PER_MIN)  # K's movement cost, unchanged
     if v in ('F', 'G', 'H', 'J'):
         return RewardWeights(**VARIANT_F)
     return RewardWeights(**VARIANT_D) if v in GUARD_VARIANTS else RewardWeights()

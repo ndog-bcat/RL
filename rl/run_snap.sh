@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Variant S / SN (docs/rl_design_v2.md section 17): "dodge quick and short".
-# Flat movement cost (4 catches/min, any nonzero PWM) + dodge-distance penalty (laps since the toy last
-# stood still >= 0.5 s: free up to 0.3 lap, then quadratic, capped at 1/s). Episodes as in K.
+# K + dodge-distance penalty (laps since the toy last stood still >= 0.5 s: free up to 0.3 lap,
+# then quadratic, capped at 1/s). Movement cost and episodes as in K.
 # S keeps the 0.4 s command hold, SN drops it (0.7 s reversal gaps stay in both).
 # Same five-situation mix as K. PPO x 3 seeds, 3M decisions each (3 runs in parallel), then the
 # per-situation evaluation (rl/eval_situations.py) for each run and for the stop/random baselines.
