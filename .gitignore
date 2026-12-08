@@ -21,7 +21,10 @@ raw_videos/
 clean_videos/
 /data/raw/
 /data/processed/
-/runs/
+/runs/*
+!/runs/rl/
+/runs/rl/*
+!/runs/rl/highlights/
 /checkpoints/
 /logs/
 /wandb/
@@ -53,3 +56,6 @@ clean_videos/
 *.gif
 *.bmp
 *.webp
+
+# Exception: rig demo highlight clips (runs/rl/highlights/<reward version>/*.mp4) are tracked for the presentation
+!/runs/rl/highlights/**/*.mp4
