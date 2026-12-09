@@ -22,7 +22,8 @@ int main() {
         poll(w, 0, 300000, 1300);
         assert(w.gapCount() == 0);
     }
-    // First outage: silence -> reconnect at 8s -> restart 10s later, exactly once.
+    // A link that was never established (one /stop after a reboot, then the host waits):
+    // silence -> reconnect at 8s -> restart 10s later, exactly once.
     {
         LinkWatchdog w;
         w.onHttp(1000);
@@ -47,14 +48,60 @@ int main() {
         assert(w.update(23000, true, false) == LinkAction::Restart);
         assert(w.restartCause() == RestartCause::Flapping);
     }
-    // A second outage more than 60s after the previous one is treated as a first outage.
+    // A second outage more than 60s after the previous one is not flapping; the link was
+    // established again, so it is a link-lost restart after 3s.
     {
         LinkWatchdog w;
         poll(w, 0, 10000);
         w.update(12000, true, false);
         poll(w, 13000, 80000);  // gap ended at 13000; next gap starts at 80000
-        assert(w.update(83000, true, false) == LinkAction::None);
-        assert(w.update(88000, true, false) == LinkAction::Reconnect);
+        assert(w.update(82999, true, false) == LinkAction::None);
+        assert(w.update(83000, true, false) == LinkAction::Restart);
+        assert(w.restartCause() == RestartCause::LinkLost);
+    }
+    // Established link (>= 5s of requests) lost for the first time: restart after 3s of silence.
+    {
+        LinkWatchdog w;
+        poll(w, 0, 10000);
+        assert(w.update(12000, true, false) == LinkAction::None);   // gap opens
+        assert(w.update(12999, true, false) == LinkAction::None);
+        assert(w.update(13000, true, false) == LinkAction::Restart);
+        assert(w.restartCause() == RestartCause::LinkLost);
+        assert(!w.active());
+        for (uint32_t t = 13100; t < 80000; t += 100) assert(w.update(t, true, false) == LinkAction::None);
+    }
+    // Same with Wi-Fi itself down: no 20s wait.
+    {
+        LinkWatchdog w;
+        poll(w, 0, 10000);
+        assert(w.update(11000, false, false) == LinkAction::None);
+        assert(w.update(12999, false, false) == LinkAction::None);
+        assert(w.update(13000, false, false) == LinkAction::Restart);
+        assert(w.restartCause() == RestartCause::LinkLost);
+    }
+    // A blip shorter than 3s recovers without a restart.
+    {
+        LinkWatchdog w;
+        poll(w, 0, 10000);
+        assert(w.update(12500, true, false) == LinkAction::None);
+        poll(w, 12900, 20000);
+        assert(w.gapCount() == 1);
+    }
+    // Short session (< 5s of requests) keeps the slow ladder.
+    {
+        LinkWatchdog w;
+        poll(w, 0, 4000);
+        assert(w.update(7000, true, false) == LinkAction::None);
+        assert(w.update(11999, true, false) == LinkAction::None);
+        assert(w.update(12000, true, false) == LinkAction::Reconnect);
+    }
+    // Host holding after a reboot with a 5s resume delay never triggers a second restart:
+    // new boot, one /stop, 5s silence, then the resume and normal polling.
+    {
+        LinkWatchdog w;
+        w.onHttp(2000);
+        for (uint32_t t = 2000; t < 7000; t += 10) assert(w.update(t, true, false) == LinkAction::None);
+        poll(w, 7000, 30000);
     }
     // Host traffic after the reconnect cancels the pending slow restart; a quick
     // re-failure then counts as flapping.
@@ -103,13 +150,55 @@ int main() {
             assert(f.update(last, true, false) == LinkAction::None);
         }
         last -= 1000;  // last request time; previous gap ended 61s earlier -> outside window
-        assert(f.update(last + 3000, true, false) == LinkAction::None);
-        f.onHttp(last + 4000);  // second gap ended (recovered) after the wrap
-        last += 4000;
-        for (int i = 1; i <= 5; ++i) f.onHttp(last + 1000 * i);
-        last += 5000;
         assert(f.update(last + 2999, true, false) == LinkAction::None);
         assert(f.update(last + 3000, true, false) == LinkAction::Restart);
+        assert(f.restartCause() == RestartCause::LinkLost);  // not flapping across the wrap
+        // Flapping window and established-link time across the wrap.
+        LinkWatchdog g;
+        for (uint32_t i = 0; i <= 6000; i += 1000) g.onHttp(0xFFFFF000u + i);  // crosses zero at +4096
+        assert(g.update(0xFFFFF000u + 8000, true, false) == LinkAction::None);  // gap opens
+        g.onHttp(0xFFFFF000u + 8500);                          // recovered
+        g.onHttp(0xFFFFF000u + 9500);
+        assert(g.update(0xFFFFF000u + 12499, true, false) == LinkAction::None);
+        assert(g.update(0xFFFFF000u + 12500, true, false) == LinkAction::Restart);
+        assert(g.restartCause() == RestartCause::Flapping);
+    }
+    // Boot after a self-restart (armed): a link that dies right after the host resumes restarts
+    // after 3s instead of the 18s ladder (2026-12-09: 28s outage).
+    {
+        LinkWatchdog w;
+        w.armQuickRestart(true);
+        assert(w.update(500, true, false) == LinkAction::None);   // no host yet: nothing
+        w.onHttp(2000);                                            // host resumes
+        w.onHttp(2100);
+        assert(w.update(4099, true, false) == LinkAction::None);
+        assert(w.update(4100, true, false) == LinkAction::None);  // gap opens
+        assert(w.update(5099, true, false) == LinkAction::None);
+        assert(w.update(5100, true, false) == LinkAction::Restart);
+        assert(w.restartCause() == RestartCause::LinkLost);
+        assert(!w.linkEstablished());                              // chain grows in main.cpp
+    }
+    // Armed boot with no host at all never restarts while Wi-Fi is up.
+    {
+        LinkWatchdog w;
+        w.armQuickRestart(true);
+        for (uint32_t t = 0; t < 120000; t += 100) assert(w.update(t, true, false) == LinkAction::None);
+    }
+    // Not armed (chain limit reached or power-on boot): a host holding with one /stop keeps
+    // the slow ladder, so a 5s resume delay cannot cause a restart.
+    {
+        LinkWatchdog w;
+        w.armQuickRestart(false);
+        w.onHttp(1000);
+        for (uint32_t t = 1000; t < 6000; t += 10) assert(w.update(t, true, false) == LinkAction::None);
+    }
+    // linkEstablished() becomes true after 5s of requests (resets the chain in main.cpp).
+    {
+        LinkWatchdog w;
+        poll(w, 0, 4000);
+        assert(!w.linkEstablished());
+        poll(w, 5000, 5000);
+        assert(w.linkEstablished());
     }
     std::puts("link_watchdog_test OK");
     return 0;
