@@ -1,75 +1,118 @@
-## 실물 장난감 동역학 수집
+# 고양이 놀아주기 — 강화학습 고양이 장난감
 
-새 수집은 `record_dynamics.cmd` 실행 → 영상 확인 → `F`로 PWM 180~255 자동 촬영 시작.
-촬영 중 추론 없이 원본 영상과 프레임·명령 시각을 저장하고, 이후 좌표·속도를 분석합니다.
-기본 순서는 PWM 180/195/210/225/240/255, 양방향, 유지시간 1/2/3/5초입니다.
-`Space`, `Q`, `Esc`로 정지 및 저장합니다. 자세한 방법은 [영상·PWM 기록 안내](docs/video_action_recording.md)를 참고하세요.
-기존 장난감 시뮬레이터는 삭제했으며 새 상태 전이 모델의 학습은 아직 구현하지 않았습니다.
-`preview_dynamics.cmd`는 HTTP 제어 없이 영상만 확인합니다.
+천장 카메라로 고양이와 장난감을 인식하고, 직접 구현한 PPO 정책이 ESP32 모터의 속도와 방향을 정해 고양이와 놀아 주는 프로젝트입니다.
+설계, 실험 결과, 한계는 발표자료 [RL_PROJ_PPT_20221080_v4.pptx](RL_PROJ_PPT_20221080_v4.pptx)에 정리했습니다.
 
-## 환경세팅
+## 학습된 모델
+
+| 모델 | 파일 | 설명 |
+|---|---|---|
+| 강화학습 정책 (PPO, 최종 S2 버전) | [runs/rl/ppo/snap_S2/seed1/model.pt](runs/rl/ppo/snap_S2/seed1/model.pt) | 실기 시연에 쓴 정책. 같은 설정의 다른 시드: [seed0](runs/rl/ppo/snap_S2/seed0/model.pt), [seed2](runs/rl/ppo/snap_S2/seed2/model.pt) |
+| 고양이·장난감 인식 (YOLO11n-pose) | [runs/pose/cat_pose_camera300_ft/weights/best.pt](runs/pose/cat_pose_camera300_ft/weights/best.pt) | 고양이 2마리(reo, oz)와 장난감을 찾는 모델 |
+| 장난감 동역학 모델 | [runs/dynamics/train/transition_context_v3/best_model.pt](runs/dynamics/train/transition_context_v3/best_model.pt) | 가상 환경에서 현재 위치·속도와 PWM 명령으로 다음 위치·속도를 예측 |
+| 가상 환경 시작 데이터 | [datasets/dynamics/train_sets/transition_context_v3](datasets/dynamics/train_sets/transition_context_v3) | 동역학 모델 학습 데이터. 가상 환경이 에피소드 시작 상태를 여기서 가져옵니다 |
+
+각 정책 폴더의 `config.json`에 학습 설정이 있고, `situations.json`에 상황별 평가 결과가 있습니다.
+
+## 폴더 구조
+
+```
+rl/          PPO·DQN 구현, 가상 환경, 평가, 실기 실행기 (real_runner.py)
+dynamics/    카메라·모터 처리, 동역학 데이터 수집과 학습
+cat_sim/     가상 고양이 행동 모델
+control/     ESP32 통신
+scripts/     가상 장난감 시뮬레이터(run_cat_toy_sim.py), YOLO 학습
+HW/          ESP32 펌웨어 (PlatformIO)
+config/      모터 보정값
+```
+
+## 환경 설치
+
+Windows, conda, NVIDIA GPU 기준입니다.
+
 ```
 conda env create -f environment.yml
 conda activate rl_proj
-
 python -m pip install -r requirements-cuda.txt --index-url https://download.pytorch.org/whl/cu130
 python -m pip install -r requirements.txt
+python -m pip install -r requirements-rl.txt
 ```
 
-## 카메라 / ArUco 인식 확인
+아래 명령은 모두 저장소 최상위 폴더에서 실행합니다.
 
-프로젝트 폴더의 `check_aruco.cmd`를 더블클릭합니다. 기존 `rl_proj` conda 환경을
-사용하며 이 PC에서 확인한 Camo 입력(카메라 0)을 엽니다. 카메라 1은 Windows 휴대전화
-가상 카메라입니다. `--camera`로 바꿀 수 있으며,
-Python 스크립트 직접 실행 시에는 0~4를 자동 탐색하고 검은 입력을 건너뜁니다. 다른 프로그램이 카메라를 사용 중이면
-종료한 뒤 실행하세요. Windows 설정에서 데스크톱 앱의 카메라 액세스도 허용해야 합니다.
+## 1. 가상 환경에서 정책 학습
 
-```powershell
-.\check_aruco.cmd
-.\check_aruco.cmd --camera 1
-.\check_aruco.cmd --dictionary DICT_4X4_50
+최종 S2 버전 PPO 학습 (시드 1개, 결과는 `runs/rl/ppo/<tag>/seed<번호>/`):
+
+```
+python -m rl.ppo --seed 1 --tag snap_S2 --reward-variant S2 --episode-mix "0.35,0.15,0.2,0.1,0.2" --total-steps 3000000
 ```
 
-더블클릭 실행 파일은 현재 확인한 마커에 맞춰 `DICT_4X4_50`을 사용합니다.
-다른 사전은 `--dictionary`로 지정하고, 종류를 모르면 `--dictionary auto`로 탐색하세요.
-Python 스크립트의 기본값은 ArUco 4x4~7x7, Original, MIP 사전 자동 탐색입니다. 자동 탐색 시
-50/100/250 사전도 포함하는 1000 사전 이름으로 표시됩니다. 사용한 사전을 알고
-있으면 `--dictionary`로 지정하세요. 사용자 정의 사전과 AprilTag는 자동 탐색 대상이 아닙니다.
+- `--reward-variant`: 보상 버전. 발표자료의 버전 이름(K, S, S2 …)과 같습니다.
+- `--episode-mix`: 가상 에피소드 상황 비율.
+- 그 밖의 하이퍼파라미터는 `rl/ppo.py`의 `PPOConfig`에 있고, 모두 `--이름 값`으로 바꿀 수 있습니다 (예: `--lr 3e-4 --n-envs 8`).
 
-5cm와 6cm 마커 모두 인식 크기를 입력할 필요가 없습니다. 인식된 마커에는 초록색
-테두리, ID, 영상에서의 한 변 길이(px)가 표시됩니다. 같은 ID를 두 크기로 출력한
-경우 ID도 같게 표시됩니다. 실제 크기 구분과 거리·자세 측정은 하지 않습니다.
+알고리즘 비교에 쓴 DQN:
 
-- `Q` 또는 `Esc`: 종료
-- `S`: 현재 화면 저장
-- 최근 화면과 인식 상태: `runs/aruco/latest.jpg`, `runs/aruco/status.json`
-
-마커의 검은 테두리와 주변 흰 여백이 모두 보이게 카메라에 제시하세요.
-
-## 바닥 좌표 확인
-
-> 현재 실측 기반 가상 환경은 [실측 동역학 안내](docs/dynamics.md)를 사용합니다.
-> 아래 직사각형 바닥 보정은 별도 실험 도구이며 가상 환경의 필수 단계가 아닙니다.
-
-`check_floor.cmd`를 실행합니다. ID 0, 1, 2, 3 마커의 **중심**을 같은 바닥면의
-직사각형 네 꼭짓점에 배치하고 카메라를 고정합니다. 네 마커가 연속 15프레임 동안
-안정적으로 보이면 중심점을 기준으로 바닥 평면의 투영 변환을 고정합니다.
-좌표 원점은 보정 당시 화면의 왼쪽 위 마커 중심이며 오른쪽이 +X, 아래쪽이 +Y입니다.
-마커와 카메라 위치를 바꾸면 `C`로 다시 보정합니다. 기준점 이동 또는 누락 시
-좌표 표시는 무효 처리됩니다. `Q` 또는 `Esc`로 종료합니다.
-
-기본 단위는 각 축의 0~1 상대좌표입니다. 영상 위에서 마우스를 움직이면 바닥
-좌표를 볼 수 있고, 별도 창에 위에서 내려다본 정규화 영상을 표시합니다.
-실제 길이 비율은 실측값 입력 전까지 반영되지 않습니다.
-
-```powershell
-.\check_floor.cmd
-# 예시: 마커 중심 사이 직사각형의 가로 120cm, 세로 80cm를 실제로 측정했을 때만 사용
-.\check_floor.cmd --width-cm 120 --height-cm 80
+```
+python -m rl.dqn --seed 0 --tag main
 ```
 
-이 단계는 렌즈 왜곡 보정이나 3D 자세 추정이 아닌 바닥 평면 좌표 변환입니다.
-바닥에서 떠 있는 고양이의 머리·등에 적용하면 높이에 따른 오차가 생깁니다.
-카메라 렌즈, 줌, 회전, 해상도를 변경한 뒤에도 다시 보정해야 합니다.
-상태와 변환 행렬은 `runs/floor/status.json`, 화면은 `runs/floor/latest.jpg`,
-정규화 영상은 `runs/floor/top_view.jpg`에 저장합니다.
+## 2. 학습된 정책 평가 (가상 환경)
+
+```
+python -m rl.eval_situations --runs runs/rl/ppo/snap_S2/seed1 --variant S2
+python -m rl.evaluate --runs runs/rl/ppo/snap_S2/seed1 --episodes 30
+```
+
+`eval_situations`는 상황별(고양이 없음, 쉬는 중, 구경, 다가옴, 계속 놀기) 지표를 출력하고 `situations.json`으로 저장합니다.
+
+## 3. 실제 장치에서 실행
+
+### 준비
+
+1. **ArUco 마커**: `python mark_generate.py`로 ID 0~3 마커(DICT_4X4_50)를 만들어 출력합니다. 마커는 장난감 이동 경로의 직사각형 네 꼭짓점에 둡니다. 카메라 화면에서 보는 배치는 ID 2 왼쪽 위, 3 오른쪽 위, 1 오른쪽 아래, 0 왼쪽 아래입니다 (`scripts/run_cat_toy_sim.py`의 `PLANE`).
+2. **카메라**: 천장에 고정한 카메라를 PC 카메라 입력으로 연결합니다 (기본 `--camera 0`).
+3. **ESP32 펌웨어** (PlatformIO, `HW` 폴더에서):
+   - USB 유선 연결 (권장): `pio run -e usbver -t upload`
+   - WiFi 연결: `HW/.env`에 `WIFI_SSID=...`, `WIFI_PASSWORD=...`를 적은 뒤 `pio run -e esp32dev -t upload`
+   - `platformio.ini`의 `upload_port`는 자기 PC의 COM 포트로 바꿉니다.
+
+### 실행
+
+```
+python -m rl.real_runner --run runs/rl/ppo/snap_S2/seed1 --usbver COM10 --seconds 500 --periodic-s 30 --periodic-pwm 210
+```
+
+- WiFi로 연결했다면 `--usbver COM10` 대신 `--ip <ESP32 IP>`를 씁니다.
+- 모터 없이 인식만 확인하려면 `--dry-run`을 붙입니다. 녹화 영상으로 확인하려면 `--source 영상.mp4`를 씁니다.
+- 마커 네 개가 인식되면 `F`(또는 Enter)로 시작하고, `Q`나 `Esc`로 멈춥니다.
+- `--periodic-s 30 --periodic-pwm 210`: 30초마다 정해진 동작(scripted routine)으로 고양이 관심을 끄는 옵션입니다. 학습된 정책이 아닌 규칙 동작이며, 화면에 따로 표시됩니다.
+
+기록은 `runs/rl/real/<시각>/`에 저장됩니다.
+- `decisions.csv`: 결정마다 한 줄
+- `transitions.npz`: (상태, 행동, 보상, 다음 상태)와 행동 확률. 추후 오프폴리시 학습용입니다.
+- `raw.avi`: 원본 영상
+
+## 4. 장난감 동역학 모델 (가상 환경의 장난감)
+
+동역학 모델 재학습 (결과는 `runs/dynamics/train/<run-name>/`):
+
+```
+python -m dynamics.train_dynamics --dataset datasets/dynamics/train_sets/transition_context_v3 --representation pivot_transition_v1 --validation-sessions 20261206_213618_736975 --run-name my_dynamics
+```
+
+PWM 단계별 이동 데이터 새로 수집 (카메라와 ESP32 필요, `datasets/dynamics/raw/`에 저장):
+
+```
+python -m dynamics.record_actions --profile transitions
+```
+
+## 5. 인식 모델 학습 (YOLO)
+
+```
+python -m scripts.train_pose_camera300
+```
+
+학습 이미지(`datasets/cat_pose_camera300`, 1,195장)는 용량 때문에 저장소에 포함하지 않았습니다.
+이 데이터가 있어야 재학습할 수 있으며, 시작 가중치는 `runs/pose/cat_pose_huge/weights/best.pt`입니다.

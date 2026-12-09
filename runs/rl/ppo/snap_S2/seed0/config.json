@@ -1,0 +1,25 @@
+{
+  "algo": "ppo",
+  "seed": 0,
+  "total_steps": 3000000,
+  "n_envs": 8,
+  "n_steps": 256,
+  "epochs": 10,
+  "minibatch": 512,
+  "lr": 0.0003,
+  "anneal_lr": true,
+  "gamma": 0.99,
+  "gae_lambda": 0.95,
+  "clip": 0.2,
+  "ent_coef": 0.01,
+  "vf_coef": 0.5,
+  "max_grad_norm": 0.5,
+  "hidden": [
+    128,
+    128
+  ],
+  "reward_variant": "S2",
+  "episode_mix": "0.35,0.15,0.2,0.1,0.2",
+  "action_repeat": 2,
+  "tag": "snap_S2"
+}

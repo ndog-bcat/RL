@@ -22,9 +22,6 @@ clean_videos/
 /data/raw/
 /data/processed/
 /runs/*
-!/runs/rl/
-/runs/rl/*
-!/runs/rl/highlights/
 /checkpoints/
 /logs/
 /wandb/
@@ -36,7 +33,7 @@ clean_videos/
 /HW/original_flash.bin
 
 # Large local data: images, recordings, CVAT exports (kept on disk, not in git)
-/datasets/
+/datasets/*
 /img_dataset/image/
 /img_dataset/image_v2/
 
@@ -57,5 +54,36 @@ clean_videos/
 *.bmp
 *.webp
 
-# Exception: rig demo highlight clips (runs/rl/highlights/<reward version>/*.mp4) are tracked for the presentation
-!/runs/rl/highlights/**/*.mp4
+# Exception: the trained models linked from README (and the dynamics data the simulator starts from)
+!/runs/pose/
+/runs/pose/*
+!/runs/pose/cat_pose_camera300_ft/
+/runs/pose/cat_pose_camera300_ft/*
+!/runs/pose/cat_pose_camera300_ft/weights/
+!/runs/pose/cat_pose_camera300_ft/args.yaml
+!/runs/pose/cat_pose_camera300_ft/results.csv
+/runs/pose/cat_pose_camera300_ft/weights/*
+!/runs/pose/cat_pose_camera300_ft/weights/best.pt
+!/runs/pose/cat_pose_huge/
+/runs/pose/cat_pose_huge/*
+!/runs/pose/cat_pose_huge/weights/
+/runs/pose/cat_pose_huge/weights/*
+!/runs/pose/cat_pose_huge/weights/best.pt
+!/runs/dynamics/
+/runs/dynamics/*
+!/runs/dynamics/train/
+/runs/dynamics/train/*
+!/runs/dynamics/train/transition_context_v3/
+!/runs/dynamics/train/transition_context_v3/best_model.pt
+!/runs/rl/
+/runs/rl/*
+!/runs/rl/ppo/
+/runs/rl/ppo/*
+!/runs/rl/ppo/snap_S2/
+/runs/rl/ppo/snap_S2/*/tb/
+!/runs/rl/ppo/snap_S2/*/model.pt
+!/datasets/dynamics/
+/datasets/dynamics/*
+!/datasets/dynamics/train_sets/
+/datasets/dynamics/train_sets/*
+!/datasets/dynamics/train_sets/transition_context_v3/

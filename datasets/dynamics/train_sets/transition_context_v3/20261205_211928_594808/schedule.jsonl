@@ -1,0 +1,238 @@
+{"event": "interval_request", "index": 0, "t_request": 12362.4884229, "request_id": 1, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 1.0, "kind": "baseline"}
+{"event": "interval_started", "index": 0, "t_ack": 12362.5210413, "planned_end": 12363.5210413, "request_id": 1, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 1.0, "kind": "baseline"}
+{"event": "interval_end", "index": 0, "t": 12363.527331300002, "request_id": 1, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 1.0, "kind": "baseline"}
+{"event": "interval_request", "index": 1, "t_request": 12363.527331300002, "request_id": 2, "attempt": 1, "action": 180, "pwm": 180, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_started", "index": 1, "t_ack": 12363.6802716, "planned_end": 12364.6802716, "request_id": 2, "attempt": 1, "action": 180, "pwm": 180, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_end", "index": 1, "t": 12364.6866934, "request_id": 2, "attempt": 1, "valid": true, "action": 180, "pwm": 180, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_request", "index": 2, "t_request": 12364.6866934, "request_id": 3, "attempt": 1, "action": -180, "pwm": 180, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_started", "index": 2, "t_ack": 12365.0372146, "planned_end": 12366.0372146, "request_id": 3, "attempt": 1, "action": -180, "pwm": 180, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_end", "index": 2, "t": 12366.0398108, "request_id": 3, "attempt": 1, "valid": true, "action": -180, "pwm": 180, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_request", "index": 3, "t_request": 12366.0398108, "request_id": 4, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 3, "t_ack": 12366.0923881, "planned_end": 12366.5923881, "request_id": 4, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 3, "t": 12366.5970582, "request_id": 4, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 4, "t_request": 12366.5970582, "request_id": 5, "attempt": 1, "action": 195, "pwm": 195, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_started", "index": 4, "t_ack": 12366.6765135, "planned_end": 12367.6765135, "request_id": 5, "attempt": 1, "action": 195, "pwm": 195, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_end", "index": 4, "t": 12367.680977400001, "request_id": 5, "attempt": 1, "valid": true, "action": 195, "pwm": 195, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_request", "index": 5, "t_request": 12367.680977400001, "request_id": 6, "attempt": 1, "action": -195, "pwm": 195, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_started", "index": 5, "t_ack": 12368.0359933, "planned_end": 12369.0359933, "request_id": 6, "attempt": 1, "action": -195, "pwm": 195, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_end", "index": 5, "t": 12369.039780300001, "request_id": 6, "attempt": 1, "valid": true, "action": -195, "pwm": 195, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_request", "index": 6, "t_request": 12369.039780300001, "request_id": 7, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 6, "t_ack": 12369.091328100001, "planned_end": 12369.591328100001, "request_id": 7, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 6, "t": 12369.593702400001, "request_id": 7, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 7, "t_request": 12369.593702400001, "request_id": 8, "attempt": 1, "action": 210, "pwm": 210, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_started", "index": 7, "t_ack": 12369.6845424, "planned_end": 12370.6845424, "request_id": 8, "attempt": 1, "action": 210, "pwm": 210, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_end", "index": 7, "t": 12370.686771300001, "request_id": 8, "attempt": 1, "valid": true, "action": 210, "pwm": 210, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_request", "index": 8, "t_request": 12370.686771300001, "request_id": 9, "attempt": 1, "action": -210, "pwm": 210, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_started", "index": 8, "t_ack": 12371.072736200002, "planned_end": 12372.072736200002, "request_id": 9, "attempt": 1, "action": -210, "pwm": 210, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_end", "index": 8, "t": 12372.080496, "request_id": 9, "attempt": 1, "valid": true, "action": -210, "pwm": 210, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_request", "index": 9, "t_request": 12372.080496, "request_id": 10, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 9, "t_ack": 12372.146215800001, "planned_end": 12372.646215800001, "request_id": 10, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 9, "t": 12372.6476475, "request_id": 10, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 10, "t_request": 12372.6476475, "request_id": 11, "attempt": 1, "action": 225, "pwm": 225, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_started", "index": 10, "t_ack": 12372.6907916, "planned_end": 12373.6907916, "request_id": 11, "attempt": 1, "action": 225, "pwm": 225, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_end", "index": 10, "t": 12373.6921559, "request_id": 11, "attempt": 1, "valid": true, "action": 225, "pwm": 225, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_request", "index": 11, "t_request": 12373.6921559, "request_id": 12, "attempt": 1, "action": -225, "pwm": 225, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_started", "index": 11, "t_ack": 12374.054032600001, "planned_end": 12375.054032600001, "request_id": 12, "attempt": 1, "action": -225, "pwm": 225, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_end", "index": 11, "t": 12375.054953300001, "request_id": 12, "attempt": 1, "valid": true, "action": -225, "pwm": 225, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_request", "index": 12, "t_request": 12375.054953300001, "request_id": 13, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 12, "t_ack": 12375.0997004, "planned_end": 12375.5997004, "request_id": 13, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 12, "t": 12375.606186, "request_id": 13, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 13, "t_request": 12375.606186, "request_id": 14, "attempt": 1, "action": 240, "pwm": 240, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_started", "index": 13, "t_ack": 12375.6922231, "planned_end": 12376.6922231, "request_id": 14, "attempt": 1, "action": 240, "pwm": 240, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_end", "index": 13, "t": 12376.696110300001, "request_id": 14, "attempt": 1, "valid": true, "action": 240, "pwm": 240, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_request", "index": 14, "t_request": 12376.696110300001, "request_id": 15, "attempt": 1, "action": -240, "pwm": 240, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_started", "index": 14, "t_ack": 12377.0911791, "planned_end": 12378.0911791, "request_id": 15, "attempt": 1, "action": -240, "pwm": 240, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_end", "index": 14, "t": 12378.0948319, "request_id": 15, "attempt": 1, "valid": true, "action": -240, "pwm": 240, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_request", "index": 15, "t_request": 12378.0948319, "request_id": 16, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 15, "t_ack": 12378.143796400002, "planned_end": 12378.643796400002, "request_id": 16, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 15, "t": 12378.6470625, "request_id": 16, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 16, "t_request": 12378.6470625, "request_id": 17, "attempt": 1, "action": 255, "pwm": 255, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_started", "index": 16, "t_ack": 12378.6955509, "planned_end": 12379.6955509, "request_id": 17, "attempt": 1, "action": 255, "pwm": 255, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_end", "index": 16, "t": 12379.6955894, "request_id": 17, "attempt": 1, "valid": true, "action": 255, "pwm": 255, "direction": 1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_request", "index": 17, "t_request": 12379.6955894, "request_id": 18, "attempt": 1, "action": -255, "pwm": 255, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_started", "index": 17, "t_ack": 12380.099131800001, "planned_end": 12381.099131800001, "request_id": 18, "attempt": 1, "action": -255, "pwm": 255, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_end", "index": 17, "t": 12381.101995, "request_id": 18, "attempt": 1, "valid": true, "action": -255, "pwm": 255, "direction": -1, "duration_s": 1.0, "kind": "drive"}
+{"event": "interval_request", "index": 18, "t_request": 12381.101995, "request_id": 19, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 18, "t_ack": 12381.1753859, "planned_end": 12381.6753859, "request_id": 19, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 18, "t": 12381.675514300001, "request_id": 19, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 19, "t_request": 12381.675514300001, "request_id": 20, "attempt": 1, "action": -180, "pwm": 180, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_started", "index": 19, "t_ack": 12381.744810400001, "planned_end": 12383.744810400001, "request_id": 20, "attempt": 1, "action": -180, "pwm": 180, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_end", "index": 19, "t": 12383.748709200001, "request_id": 20, "attempt": 1, "valid": true, "action": -180, "pwm": 180, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_request", "index": 20, "t_request": 12383.748709200001, "request_id": 21, "attempt": 1, "action": 180, "pwm": 180, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_started", "index": 20, "t_ack": 12384.107139700001, "planned_end": 12386.107139700001, "request_id": 21, "attempt": 1, "action": 180, "pwm": 180, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_end", "index": 20, "t": 12386.1088519, "request_id": 21, "attempt": 1, "valid": true, "action": 180, "pwm": 180, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_request", "index": 21, "t_request": 12386.1088519, "request_id": 22, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 21, "t_ack": 12386.1892688, "planned_end": 12386.6892688, "request_id": 22, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 21, "t": 12386.689419100001, "request_id": 22, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 22, "t_request": 12386.689419100001, "request_id": 23, "attempt": 1, "action": -195, "pwm": 195, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_started", "index": 22, "t_ack": 12386.745939400002, "planned_end": 12388.745939400002, "request_id": 23, "attempt": 1, "action": -195, "pwm": 195, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_end", "index": 22, "t": 12388.7473699, "request_id": 23, "attempt": 1, "valid": true, "action": -195, "pwm": 195, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_request", "index": 23, "t_request": 12388.7473699, "request_id": 24, "attempt": 1, "action": 195, "pwm": 195, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_started", "index": 23, "t_ack": 12389.1060147, "planned_end": 12391.1060147, "request_id": 24, "attempt": 1, "action": 195, "pwm": 195, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_end", "index": 23, "t": 12391.1097186, "request_id": 24, "attempt": 1, "valid": true, "action": 195, "pwm": 195, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_request", "index": 24, "t_request": 12391.1097186, "request_id": 25, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 24, "t_ack": 12391.2073435, "planned_end": 12391.7073435, "request_id": 25, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 24, "t": 12391.708568200002, "request_id": 25, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 25, "t_request": 12391.708568200002, "request_id": 26, "attempt": 1, "action": -210, "pwm": 210, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_started", "index": 25, "t_ack": 12391.797401400001, "planned_end": 12393.797401400001, "request_id": 26, "attempt": 1, "action": -210, "pwm": 210, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_end", "index": 25, "t": 12393.8029815, "request_id": 26, "attempt": 1, "valid": true, "action": -210, "pwm": 210, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_request", "index": 26, "t_request": 12393.8029815, "request_id": 27, "attempt": 1, "action": 210, "pwm": 210, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_started", "index": 26, "t_ack": 12394.1425469, "planned_end": 12396.1425469, "request_id": 27, "attempt": 1, "action": 210, "pwm": 210, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_end", "index": 26, "t": 12396.147020100001, "request_id": 27, "attempt": 1, "valid": true, "action": 210, "pwm": 210, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_request", "index": 27, "t_request": 12396.147020100001, "request_id": 28, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 27, "t_ack": 12396.267072800001, "planned_end": 12396.767072800001, "request_id": 28, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 27, "t": 12396.7734633, "request_id": 28, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 28, "t_request": 12396.7734633, "request_id": 29, "attempt": 1, "action": -225, "pwm": 225, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_started", "index": 28, "t_ack": 12396.877919600001, "planned_end": 12398.877919600001, "request_id": 29, "attempt": 1, "action": -225, "pwm": 225, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_end", "index": 28, "t": 12398.8835846, "request_id": 29, "attempt": 1, "valid": true, "action": -225, "pwm": 225, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_request", "index": 29, "t_request": 12398.8835846, "request_id": 30, "attempt": 1, "action": 225, "pwm": 225, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_started", "index": 29, "t_ack": 12399.2749432, "planned_end": 12401.2749432, "request_id": 30, "attempt": 1, "action": 225, "pwm": 225, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_end", "index": 29, "t": 12401.2761585, "request_id": 30, "attempt": 1, "valid": true, "action": 225, "pwm": 225, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_request", "index": 30, "t_request": 12401.2761585, "request_id": 31, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 30, "t_ack": 12401.402292800001, "planned_end": 12401.902292800001, "request_id": 31, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 30, "t": 12401.9072305, "request_id": 31, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 31, "t_request": 12401.9072305, "request_id": 32, "attempt": 1, "action": -240, "pwm": 240, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_started", "index": 31, "t_ack": 12402.0003725, "planned_end": 12404.0003725, "request_id": 32, "attempt": 1, "action": -240, "pwm": 240, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_end", "index": 31, "t": 12404.004450600001, "request_id": 32, "attempt": 1, "valid": true, "action": -240, "pwm": 240, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_request", "index": 32, "t_request": 12404.004450600001, "request_id": 33, "attempt": 1, "action": 240, "pwm": 240, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_started", "index": 32, "t_ack": 12405.109982, "planned_end": 12407.109982, "request_id": 33, "attempt": 1, "action": 240, "pwm": 240, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_end", "index": 32, "t": 12407.1161001, "request_id": 33, "attempt": 1, "valid": true, "action": 240, "pwm": 240, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_request", "index": 33, "t_request": 12407.1161001, "request_id": 34, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 33, "t_ack": 12407.1742802, "planned_end": 12407.6742802, "request_id": 34, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 33, "t": 12407.6818426, "request_id": 34, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 34, "t_request": 12407.6818426, "request_id": 35, "attempt": 1, "action": -255, "pwm": 255, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_started", "index": 34, "t_ack": 12407.737292700001, "planned_end": 12409.737292700001, "request_id": 35, "attempt": 1, "action": -255, "pwm": 255, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_end", "index": 34, "t": 12409.740053500002, "request_id": 35, "attempt": 1, "valid": true, "action": -255, "pwm": 255, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_request", "index": 35, "t_request": 12409.740053500002, "request_id": 36, "attempt": 1, "action": 255, "pwm": 255, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_interrupted", "request_id": 35, "t": 12409.993132700001, "valid": false, "reason": "HTTPConnectionPool(host='192.168.45.206', port=80): Max retries exceeded with url: /status (Caused by ConnectTimeoutError(<HTTPConnection(host='192.168.45.206', port=80) at 0x1d4ffd32610>, 'Connection to 192.168.45.206 timed out. (connect timeout=0.055220490000010614)'))", "index": 34, "t_start": 12407.6818426, "attempt": 1, "action": -255, "pwm": 255, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_interrupted", "request_id": 36, "t": 12409.993132700001, "valid": false, "reason": "HTTPConnectionPool(host='192.168.45.206', port=80): Max retries exceeded with url: /status (Caused by ConnectTimeoutError(<HTTPConnection(host='192.168.45.206', port=80) at 0x1d4ffd32610>, 'Connection to 192.168.45.206 timed out. (connect timeout=0.055220490000010614)'))", "index": 35, "t_start": 12409.740053500002, "attempt": 1, "action": 255, "pwm": 255, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_restarted", "index": 34, "t_request": 12425.480946900001, "request_id": 37, "attempt": 2, "action": -255, "pwm": 255, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_started", "index": 34, "t_ack": 12425.7191076, "planned_end": 12427.7191076, "request_id": 37, "attempt": 2, "action": -255, "pwm": 255, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_end", "index": 34, "t": 12427.72163, "request_id": 37, "attempt": 2, "valid": true, "action": -255, "pwm": 255, "direction": -1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_request", "index": 35, "t_request": 12427.72163, "request_id": 38, "attempt": 1, "action": 255, "pwm": 255, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_interrupted", "request_id": 38, "t": 12428.667382900001, "valid": false, "reason": "HTTPConnectionPool(host='192.168.45.206', port=80): Max retries exceeded with url: /stop (Caused by ConnectTimeoutError(<HTTPConnection(host='192.168.45.206', port=80) at 0x1d4ffd30310>, 'Connection to 192.168.45.206 timed out. (connect timeout=0.13435587000049054)'))", "index": 35, "t_start": 12427.72163, "attempt": 1, "action": 255, "pwm": 255, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "user_resume", "t": 12436.0743616, "index": 35}
+{"event": "interval_restarted", "index": 35, "t_request": 12436.1999264, "request_id": 39, "attempt": 2, "action": 255, "pwm": 255, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_started", "index": 35, "t_ack": 12436.440948700001, "planned_end": 12438.440948700001, "request_id": 39, "attempt": 2, "action": 255, "pwm": 255, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_end", "index": 35, "t": 12438.4497333, "request_id": 39, "attempt": 2, "valid": true, "action": 255, "pwm": 255, "direction": 1, "duration_s": 2.0, "kind": "drive"}
+{"event": "interval_request", "index": 36, "t_request": 12438.4497333, "request_id": 40, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 36, "t_ack": 12438.493080600001, "planned_end": 12438.993080600001, "request_id": 40, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 36, "t": 12438.9985981, "request_id": 40, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 37, "t_request": 12438.9985981, "request_id": 41, "attempt": 1, "action": 180, "pwm": 180, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_started", "index": 37, "t_ack": 12439.0404036, "planned_end": 12442.0404036, "request_id": 41, "attempt": 1, "action": 180, "pwm": 180, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_end", "index": 37, "t": 12442.0418128, "request_id": 41, "attempt": 1, "valid": true, "action": 180, "pwm": 180, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_request", "index": 38, "t_request": 12442.0418128, "request_id": 42, "attempt": 1, "action": -180, "pwm": 180, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_started", "index": 38, "t_ack": 12442.321096000001, "planned_end": 12445.321096000001, "request_id": 42, "attempt": 1, "action": -180, "pwm": 180, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_end", "index": 38, "t": 12445.327337800001, "request_id": 42, "attempt": 1, "valid": true, "action": -180, "pwm": 180, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_request", "index": 39, "t_request": 12445.327337800001, "request_id": 43, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 39, "t_ack": 12445.3668823, "planned_end": 12445.8668823, "request_id": 43, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 39, "t": 12445.869527300001, "request_id": 43, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 40, "t_request": 12445.869527300001, "request_id": 44, "attempt": 1, "action": 195, "pwm": 195, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_started", "index": 40, "t_ack": 12445.9149261, "planned_end": 12448.9149261, "request_id": 44, "attempt": 1, "action": 195, "pwm": 195, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_end", "index": 40, "t": 12448.9223175, "request_id": 44, "attempt": 1, "valid": true, "action": 195, "pwm": 195, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_request", "index": 41, "t_request": 12448.9223175, "request_id": 45, "attempt": 1, "action": -195, "pwm": 195, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_started", "index": 41, "t_ack": 12449.227809900001, "planned_end": 12452.227809900001, "request_id": 45, "attempt": 1, "action": -195, "pwm": 195, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_end", "index": 41, "t": 12452.2309896, "request_id": 45, "attempt": 1, "valid": true, "action": -195, "pwm": 195, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_request", "index": 42, "t_request": 12452.2309896, "request_id": 46, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 42, "t_ack": 12452.294450700001, "planned_end": 12452.794450700001, "request_id": 46, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 42, "t": 12452.7965719, "request_id": 46, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 43, "t_request": 12452.7965719, "request_id": 47, "attempt": 1, "action": 210, "pwm": 210, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_started", "index": 43, "t_ack": 12452.862640700001, "planned_end": 12455.862640700001, "request_id": 47, "attempt": 1, "action": 210, "pwm": 210, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_end", "index": 43, "t": 12455.8688315, "request_id": 47, "attempt": 1, "valid": true, "action": 210, "pwm": 210, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_request", "index": 44, "t_request": 12455.8688315, "request_id": 48, "attempt": 1, "action": -210, "pwm": 210, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_started", "index": 44, "t_ack": 12456.1716625, "planned_end": 12459.1716625, "request_id": 48, "attempt": 1, "action": -210, "pwm": 210, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_end", "index": 44, "t": 12459.1782523, "request_id": 48, "attempt": 1, "valid": true, "action": -210, "pwm": 210, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_request", "index": 45, "t_request": 12459.1782523, "request_id": 49, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 45, "t_ack": 12459.2206021, "planned_end": 12459.7206021, "request_id": 49, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 45, "t": 12459.7256264, "request_id": 49, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 46, "t_request": 12459.7256264, "request_id": 50, "attempt": 1, "action": 225, "pwm": 225, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_started", "index": 46, "t_ack": 12459.7844748, "planned_end": 12462.7844748, "request_id": 50, "attempt": 1, "action": 225, "pwm": 225, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_end", "index": 46, "t": 12462.7852765, "request_id": 50, "attempt": 1, "valid": true, "action": 225, "pwm": 225, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_request", "index": 47, "t_request": 12462.7852765, "request_id": 51, "attempt": 1, "action": -225, "pwm": 225, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_started", "index": 47, "t_ack": 12463.101857000001, "planned_end": 12466.101857000001, "request_id": 51, "attempt": 1, "action": -225, "pwm": 225, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_end", "index": 47, "t": 12466.1044693, "request_id": 51, "attempt": 1, "valid": true, "action": -225, "pwm": 225, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_request", "index": 48, "t_request": 12466.1044693, "request_id": 52, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 48, "t_ack": 12466.160045100001, "planned_end": 12466.660045100001, "request_id": 52, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 48, "t": 12466.6653606, "request_id": 52, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 49, "t_request": 12466.6653606, "request_id": 53, "attempt": 1, "action": 240, "pwm": 240, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_started", "index": 49, "t_ack": 12466.7216534, "planned_end": 12469.7216534, "request_id": 53, "attempt": 1, "action": 240, "pwm": 240, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_end", "index": 49, "t": 12469.7285603, "request_id": 53, "attempt": 1, "valid": true, "action": 240, "pwm": 240, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_request", "index": 50, "t_request": 12469.7285603, "request_id": 54, "attempt": 1, "action": -240, "pwm": 240, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_started", "index": 50, "t_ack": 12470.0311555, "planned_end": 12473.0311555, "request_id": 54, "attempt": 1, "action": -240, "pwm": 240, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_end", "index": 50, "t": 12473.031883200001, "request_id": 54, "attempt": 1, "valid": true, "action": -240, "pwm": 240, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_request", "index": 51, "t_request": 12473.031883200001, "request_id": 55, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 51, "t_ack": 12473.101474800002, "planned_end": 12473.601474800002, "request_id": 55, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 51, "t": 12473.603274300001, "request_id": 55, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 52, "t_request": 12473.603274300001, "request_id": 56, "attempt": 1, "action": 255, "pwm": 255, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_started", "index": 52, "t_ack": 12473.636566700001, "planned_end": 12476.636566700001, "request_id": 56, "attempt": 1, "action": 255, "pwm": 255, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_end", "index": 52, "t": 12476.6378494, "request_id": 56, "attempt": 1, "valid": true, "action": 255, "pwm": 255, "direction": 1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_request", "index": 53, "t_request": 12476.6378494, "request_id": 57, "attempt": 1, "action": -255, "pwm": 255, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_started", "index": 53, "t_ack": 12476.917511500002, "planned_end": 12479.917511500002, "request_id": 57, "attempt": 1, "action": -255, "pwm": 255, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_end", "index": 53, "t": 12479.920206, "request_id": 57, "attempt": 1, "valid": true, "action": -255, "pwm": 255, "direction": -1, "duration_s": 3.0, "kind": "drive"}
+{"event": "interval_request", "index": 54, "t_request": 12479.920206, "request_id": 58, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 54, "t_ack": 12479.9609425, "planned_end": 12480.4609425, "request_id": 58, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 54, "t": 12480.4659794, "request_id": 58, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 55, "t_request": 12480.4659794, "request_id": 59, "attempt": 1, "action": -180, "pwm": 180, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_started", "index": 55, "t_ack": 12480.508301200001, "planned_end": 12485.508301200001, "request_id": 59, "attempt": 1, "action": -180, "pwm": 180, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_end", "index": 55, "t": 12485.5155369, "request_id": 59, "attempt": 1, "valid": true, "action": -180, "pwm": 180, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_request", "index": 56, "t_request": 12485.5155369, "request_id": 60, "attempt": 1, "action": 180, "pwm": 180, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_started", "index": 56, "t_ack": 12485.8008195, "planned_end": 12490.8008195, "request_id": 60, "attempt": 1, "action": 180, "pwm": 180, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_end", "index": 56, "t": 12490.8099997, "request_id": 60, "attempt": 1, "valid": true, "action": 180, "pwm": 180, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_request", "index": 57, "t_request": 12490.8099997, "request_id": 61, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 57, "t_ack": 12490.855976300001, "planned_end": 12491.355976300001, "request_id": 61, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 57, "t": 12491.360932500002, "request_id": 61, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 58, "t_request": 12491.360932500002, "request_id": 62, "attempt": 1, "action": -195, "pwm": 195, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_started", "index": 58, "t_ack": 12491.4194578, "planned_end": 12496.4194578, "request_id": 62, "attempt": 1, "action": -195, "pwm": 195, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_end", "index": 58, "t": 12496.423279100001, "request_id": 62, "attempt": 1, "valid": true, "action": -195, "pwm": 195, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_request", "index": 59, "t_request": 12496.423279100001, "request_id": 63, "attempt": 1, "action": 195, "pwm": 195, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_started", "index": 59, "t_ack": 12496.730652900002, "planned_end": 12501.730652900002, "request_id": 63, "attempt": 1, "action": 195, "pwm": 195, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_end", "index": 59, "t": 12501.734247800001, "request_id": 63, "attempt": 1, "valid": true, "action": 195, "pwm": 195, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_request", "index": 60, "t_request": 12501.734247800001, "request_id": 64, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 60, "t_ack": 12501.8370133, "planned_end": 12502.3370133, "request_id": 64, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 60, "t": 12502.340362300001, "request_id": 64, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 61, "t_request": 12502.340362300001, "request_id": 65, "attempt": 1, "action": -210, "pwm": 210, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_started", "index": 61, "t_ack": 12502.4273021, "planned_end": 12507.4273021, "request_id": 65, "attempt": 1, "action": -210, "pwm": 210, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_end", "index": 61, "t": 12507.430138700001, "request_id": 65, "attempt": 1, "valid": true, "action": -210, "pwm": 210, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_request", "index": 62, "t_request": 12507.430138700001, "request_id": 66, "attempt": 1, "action": 210, "pwm": 210, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_started", "index": 62, "t_ack": 12507.735848400001, "planned_end": 12512.735848400001, "request_id": 66, "attempt": 1, "action": 210, "pwm": 210, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_end", "index": 62, "t": 12512.742578200001, "request_id": 66, "attempt": 1, "valid": true, "action": 210, "pwm": 210, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_request", "index": 63, "t_request": 12512.742578200001, "request_id": 67, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 63, "t_ack": 12512.8405571, "planned_end": 12513.3405571, "request_id": 67, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 63, "t": 12513.347559400001, "request_id": 67, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 64, "t_request": 12513.347559400001, "request_id": 68, "attempt": 1, "action": -225, "pwm": 225, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_started", "index": 64, "t_ack": 12513.4763113, "planned_end": 12518.4763113, "request_id": 68, "attempt": 1, "action": -225, "pwm": 225, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_end", "index": 64, "t": 12518.47983, "request_id": 68, "attempt": 1, "valid": true, "action": -225, "pwm": 225, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_request", "index": 65, "t_request": 12518.47983, "request_id": 69, "attempt": 1, "action": 225, "pwm": 225, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_started", "index": 65, "t_ack": 12518.814797300001, "planned_end": 12523.814797300001, "request_id": 69, "attempt": 1, "action": 225, "pwm": 225, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_end", "index": 65, "t": 12523.816343400002, "request_id": 69, "attempt": 1, "valid": true, "action": 225, "pwm": 225, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_request", "index": 66, "t_request": 12523.816343400002, "request_id": 70, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_interrupted", "request_id": 69, "t": 12524.6764318, "valid": false, "reason": "Communication safety budget exhausted", "index": 65, "t_start": 12518.47983, "attempt": 1, "action": 225, "pwm": 225, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_interrupted", "request_id": 70, "t": 12524.6764318, "valid": false, "reason": "Communication safety budget exhausted", "index": 66, "t_start": 12523.816343400002, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_restarted", "index": 65, "t_request": 12526.878995800002, "request_id": 71, "attempt": 2, "action": 225, "pwm": 225, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_started", "index": 65, "t_ack": 12527.113837, "planned_end": 12532.113837, "request_id": 71, "attempt": 2, "action": 225, "pwm": 225, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_interrupted", "request_id": 71, "t": 12529.5098777, "valid": false, "reason": "Communication safety budget exhausted", "index": 65, "t_start": 12526.878995800002, "attempt": 2, "action": 225, "pwm": 225, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "user_resume", "t": 12556.800173700001, "index": 65}
+{"event": "interval_restarted", "index": 65, "t_request": 12556.9451212, "request_id": 72, "attempt": 3, "action": 225, "pwm": 225, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_started", "index": 65, "t_ack": 12557.1809174, "planned_end": 12562.1809174, "request_id": 72, "attempt": 3, "action": 225, "pwm": 225, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_end", "index": 65, "t": 12562.182565300001, "request_id": 72, "attempt": 3, "valid": true, "action": 225, "pwm": 225, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_request", "index": 66, "t_request": 12562.182565300001, "request_id": 73, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 66, "t_ack": 12562.2334069, "planned_end": 12562.7334069, "request_id": 73, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 66, "t": 12562.7357059, "request_id": 73, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 67, "t_request": 12562.7357059, "request_id": 74, "attempt": 1, "action": -240, "pwm": 240, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_started", "index": 67, "t_ack": 12562.7891371, "planned_end": 12567.7891371, "request_id": 74, "attempt": 1, "action": -240, "pwm": 240, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_end", "index": 67, "t": 12567.7960058, "request_id": 74, "attempt": 1, "valid": true, "action": -240, "pwm": 240, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_request", "index": 68, "t_request": 12567.7960058, "request_id": 75, "attempt": 1, "action": 240, "pwm": 240, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_started", "index": 68, "t_ack": 12568.0912386, "planned_end": 12573.0912386, "request_id": 75, "attempt": 1, "action": 240, "pwm": 240, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_end", "index": 68, "t": 12573.095358800001, "request_id": 75, "attempt": 1, "valid": true, "action": 240, "pwm": 240, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_request", "index": 69, "t_request": 12573.095358800001, "request_id": 76, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 69, "t_ack": 12573.1389724, "planned_end": 12573.6389724, "request_id": 76, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 69, "t": 12573.642253400001, "request_id": 76, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_request", "index": 70, "t_request": 12573.642253400001, "request_id": 77, "attempt": 1, "action": -255, "pwm": 255, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_started", "index": 70, "t_ack": 12573.683986600001, "planned_end": 12578.683986600001, "request_id": 77, "attempt": 1, "action": -255, "pwm": 255, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_end", "index": 70, "t": 12578.686316000001, "request_id": 77, "attempt": 1, "valid": true, "action": -255, "pwm": 255, "direction": -1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_request", "index": 71, "t_request": 12578.686316000001, "request_id": 78, "attempt": 1, "action": 255, "pwm": 255, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_started", "index": 71, "t_ack": 12578.9887933, "planned_end": 12583.9887933, "request_id": 78, "attempt": 1, "action": 255, "pwm": 255, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_end", "index": 71, "t": 12583.9907664, "request_id": 78, "attempt": 1, "valid": true, "action": 255, "pwm": 255, "direction": 1, "duration_s": 5.0, "kind": "drive"}
+{"event": "interval_request", "index": 72, "t_request": 12583.9907664, "request_id": 79, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_started", "index": 72, "t_ack": 12584.029012100002, "planned_end": 12584.529012100002, "request_id": 79, "attempt": 1, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}
+{"event": "interval_end", "index": 72, "t": 12584.535445200001, "request_id": 79, "attempt": 1, "valid": true, "action": 0, "pwm": 0, "direction": 0, "duration_s": 0.5, "kind": "coast"}

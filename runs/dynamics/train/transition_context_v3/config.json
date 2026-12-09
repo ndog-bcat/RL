@@ -1,0 +1,22 @@
+{
+  "dataset": "datasets/dynamics/train_sets/transition_context_v3",
+  "run_name": "transition_context_v3",
+  "history": 5,
+  "rollout_horizon": 5,
+  "hidden_dim": 160,
+  "depth": 2,
+  "ensemble_size": 3,
+  "epochs": 220,
+  "batch_size": 64,
+  "lr": 0.001,
+  "weight_decay": 0.0002,
+  "ridge_alpha": 10.0,
+  "seed": 42,
+  "representation": "pivot_transition_v1",
+  "validation_sessions": [
+    "20261206_213618_736975"
+  ],
+  "prepare_only": false,
+  "action_lag": 0.0,
+  "alignment_report": null
+}

@@ -1,0 +1,166 @@
+{
+  "sessions": [
+    "20261205_211928_594808",
+    "20261205_212525_595123",
+    "20261205_213607_448809",
+    "20261205_214343_466738",
+    "20261206_044958_373857",
+    "20261204_231054_057318",
+    "20261205_000311_907797",
+    "20261205_000642_810956",
+    "20261205_001031_960127",
+    "20261206_181531_108749",
+    "20261206_213618_736975"
+  ],
+  "base": "C:\\Users\\admin\\workspace\\RL\\datasets\\dynamics\\train_sets\\transition_context_v2",
+  "added": [
+    "20261206_213618_736975"
+  ],
+  "added_preparation": {
+    "session": "20261206_213618_736975",
+    "purpose": "held-out validation",
+    "flagged_frames": 70,
+    "flag_counts": {
+      "multiple_toys": 58,
+      "off_path": 12
+    },
+    "interference_excluded_frames": 977,
+    "freeze_frames": 0,
+    "total_frames": 11697,
+    "thresholds": {
+      "session": "20261206_213618_736975",
+      "path_session": "20261206_181531_108749",
+      "off_path_px": 30.0,
+      "cat_px": 0.0,
+      "pad_s": 1.0
+    },
+    "report": {
+      "session": "20261206_213618_736975",
+      "frames": 11697,
+      "retained_states": 8576,
+      "supervised_states": 8139,
+      "masked_command_application_states": 437,
+      "blocks": 186,
+      "camera_exclusion_frames": 977,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    }
+  },
+  "excluded": {
+    "20261206_195439_592816": "Speed 0.71x reference at the same PWM (0.66 -> 0.87 during the session); toy state inconsistent with the other recordings"
+  },
+  "suggested_validation_session": "20261206_213618_736975",
+  "representation": "pivot_transition_v1",
+  "reports": [
+    {
+      "session": "20261205_211928_594808",
+      "frames": 4021,
+      "retained_states": 1973,
+      "supervised_states": 1831,
+      "masked_command_application_states": 142,
+      "blocks": 97,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261205_212525_595123",
+      "frames": 3314,
+      "retained_states": 2164,
+      "supervised_states": 2021,
+      "masked_command_application_states": 143,
+      "blocks": 85,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261205_213607_448809",
+      "frames": 3917,
+      "retained_states": 1910,
+      "supervised_states": 1764,
+      "masked_command_application_states": 146,
+      "blocks": 73,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261205_214343_466738",
+      "frames": 4156,
+      "retained_states": 1711,
+      "supervised_states": 1576,
+      "masked_command_application_states": 135,
+      "blocks": 71,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261206_044958_373857",
+      "frames": 11793,
+      "retained_states": 7578,
+      "supervised_states": 7107,
+      "masked_command_application_states": 471,
+      "blocks": 133,
+      "camera_exclusion_frames": 104,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261204_231054_057318",
+      "frames": 3194,
+      "retained_states": 447,
+      "supervised_states": 411,
+      "masked_command_application_states": 36,
+      "blocks": 67,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261205_000311_907797",
+      "frames": 3122,
+      "retained_states": 999,
+      "supervised_states": 934,
+      "masked_command_application_states": 65,
+      "blocks": 87,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261205_000642_810956",
+      "frames": 3454,
+      "retained_states": 1753,
+      "supervised_states": 1622,
+      "masked_command_application_states": 131,
+      "blocks": 109,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261205_001031_960127",
+      "frames": 3961,
+      "retained_states": 2040,
+      "supervised_states": 1908,
+      "masked_command_application_states": 132,
+      "blocks": 112,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261206_181531_108749",
+      "frames": 15393,
+      "retained_states": 9682,
+      "supervised_states": 9205,
+      "masked_command_application_states": 477,
+      "blocks": 315,
+      "camera_exclusion_frames": 8,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261206_213618_736975",
+      "frames": 11697,
+      "retained_states": 8576,
+      "supervised_states": 8139,
+      "masked_command_application_states": 437,
+      "blocks": 186,
+      "camera_exclusion_frames": 977,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    }
+  ],
+  "policy": "Keep observed histories; add request/ACK context; ambiguous target loss masked. Unknown communication, discarded attempts and camera exclusions are still rejected."
+}

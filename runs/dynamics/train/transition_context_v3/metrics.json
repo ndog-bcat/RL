@@ -1,0 +1,377 @@
+{
+  "dataset_reports": [
+    {
+      "session": "20261204_231054_057318",
+      "frames": 3194,
+      "retained_states": 447,
+      "supervised_states": 411,
+      "masked_command_application_states": 36,
+      "blocks": 67,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261205_000311_907797",
+      "frames": 3122,
+      "retained_states": 999,
+      "supervised_states": 934,
+      "masked_command_application_states": 65,
+      "blocks": 87,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261205_000642_810956",
+      "frames": 3454,
+      "retained_states": 1753,
+      "supervised_states": 1622,
+      "masked_command_application_states": 131,
+      "blocks": 109,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261205_001031_960127",
+      "frames": 3961,
+      "retained_states": 2040,
+      "supervised_states": 1908,
+      "masked_command_application_states": 132,
+      "blocks": 112,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261205_211928_594808",
+      "frames": 4021,
+      "retained_states": 1973,
+      "supervised_states": 1831,
+      "masked_command_application_states": 142,
+      "blocks": 97,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261205_212525_595123",
+      "frames": 3314,
+      "retained_states": 2164,
+      "supervised_states": 2021,
+      "masked_command_application_states": 143,
+      "blocks": 85,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261205_213607_448809",
+      "frames": 3917,
+      "retained_states": 1910,
+      "supervised_states": 1764,
+      "masked_command_application_states": 146,
+      "blocks": 73,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261205_214343_466738",
+      "frames": 4156,
+      "retained_states": 1711,
+      "supervised_states": 1576,
+      "masked_command_application_states": 135,
+      "blocks": 71,
+      "camera_exclusion_frames": 0,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261206_044958_373857",
+      "frames": 11793,
+      "retained_states": 7578,
+      "supervised_states": 7107,
+      "masked_command_application_states": 471,
+      "blocks": 133,
+      "camera_exclusion_frames": 104,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261206_181531_108749",
+      "frames": 15393,
+      "retained_states": 9682,
+      "supervised_states": 9205,
+      "masked_command_application_states": 477,
+      "blocks": 315,
+      "camera_exclusion_frames": 8,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    },
+    {
+      "session": "20261206_213618_736975",
+      "frames": 11697,
+      "retained_states": 8576,
+      "supervised_states": 8139,
+      "masked_command_application_states": 437,
+      "blocks": 186,
+      "camera_exclusion_frames": 977,
+      "policy": "Observed histories retained through known HTTP command changes; ambiguous target intervals masked. Communication loss, invalid observations and camera exclusions break histories."
+    }
+  ],
+  "train_transitions": 23482,
+  "train_rollout_sequences": 20412,
+  "val_transitions": 7320,
+  "ridge_baseline": {
+    "one_step": {
+      "pos_rmse_px": 41.290306200046565,
+      "pos_mae_px": 34.23824090541635,
+      "vel_rmse_px_s": 126.04339919320884
+    },
+    "rollout_5": {
+      "count": 6767,
+      "scored_target_count": 32757,
+      "scored_endpoint_count": 6479,
+      "mean_pos_rmse_px": 96.33549019388735,
+      "final_pos_rmse_px": 146.83901255751755
+    },
+    "rollout_10": {
+      "count": 6160,
+      "scored_target_count": 59268,
+      "scored_endpoint_count": 5878,
+      "mean_pos_rmse_px": 172.6067489599504,
+      "final_pos_rmse_px": 283.940769580078
+    }
+  },
+  "residual_mlp_ensemble": {
+    "one_step": {
+      "pos_rmse_px": 18.85048777142866,
+      "pos_mae_px": 14.543563259089455,
+      "vel_rmse_px_s": 60.68217034579962
+    },
+    "rollout_5": {
+      "count": 6767,
+      "scored_target_count": 32757,
+      "scored_endpoint_count": 6479,
+      "mean_pos_rmse_px": 22.44030265250796,
+      "final_pos_rmse_px": 27.50661623897782
+    },
+    "rollout_10": {
+      "count": 6160,
+      "scored_target_count": 59268,
+      "scored_endpoint_count": 5878,
+      "mean_pos_rmse_px": 27.195036290265563,
+      "final_pos_rmse_px": 36.39289509066068
+    }
+  },
+  "train_logs": [
+    [
+      {
+        "epoch": 1,
+        "active_horizon": 1,
+        "train_loss": 0.23750888685455468,
+        "val_loss": 0.32410863041877747,
+        "val_5step_final_rmse_px": 110.87393951416016
+      },
+      {
+        "epoch": 25,
+        "active_horizon": 1,
+        "train_loss": 0.14391482854015614,
+        "val_loss": 0.19252966344356537,
+        "val_5step_final_rmse_px": 76.97137451171875
+      },
+      {
+        "epoch": 50,
+        "active_horizon": 5,
+        "train_loss": 0.19160584538047884,
+        "val_loss": 0.08969121426343918,
+        "val_5step_final_rmse_px": 35.063968658447266
+      },
+      {
+        "epoch": 75,
+        "active_horizon": 5,
+        "train_loss": 0.1698245087219831,
+        "val_loss": 0.08488833159208298,
+        "val_5step_final_rmse_px": 33.81246566772461
+      },
+      {
+        "epoch": 100,
+        "active_horizon": 5,
+        "train_loss": 0.15562182423088705,
+        "val_loss": 0.07632861286401749,
+        "val_5step_final_rmse_px": 32.47138595581055
+      },
+      {
+        "epoch": 125,
+        "active_horizon": 5,
+        "train_loss": 0.14609283262284484,
+        "val_loss": 0.07320205867290497,
+        "val_5step_final_rmse_px": 31.292268753051758
+      },
+      {
+        "epoch": 150,
+        "active_horizon": 5,
+        "train_loss": 0.13894049930889046,
+        "val_loss": 0.06635024398565292,
+        "val_5step_final_rmse_px": 29.748023986816406
+      },
+      {
+        "epoch": 175,
+        "active_horizon": 5,
+        "train_loss": 0.13367038151545313,
+        "val_loss": 0.06516886502504349,
+        "val_5step_final_rmse_px": 29.494888305664062
+      },
+      {
+        "epoch": 200,
+        "active_horizon": 5,
+        "train_loss": 0.13129732084582652,
+        "val_loss": 0.0653485357761383,
+        "val_5step_final_rmse_px": 29.483753204345703
+      },
+      {
+        "epoch": 220,
+        "active_horizon": 5,
+        "train_loss": 0.13038093035019732,
+        "val_loss": 0.06507103145122528,
+        "val_5step_final_rmse_px": 29.375324249267578
+      }
+    ],
+    [
+      {
+        "epoch": 1,
+        "active_horizon": 1,
+        "train_loss": 0.23963384484452827,
+        "val_loss": 0.28185686469078064,
+        "val_5step_final_rmse_px": 95.45816040039062
+      },
+      {
+        "epoch": 25,
+        "active_horizon": 1,
+        "train_loss": 0.14428904998916844,
+        "val_loss": 0.1913452446460724,
+        "val_5step_final_rmse_px": 69.23416900634766
+      },
+      {
+        "epoch": 50,
+        "active_horizon": 5,
+        "train_loss": 0.19018768499160593,
+        "val_loss": 0.08614729344844818,
+        "val_5step_final_rmse_px": 34.86314392089844
+      },
+      {
+        "epoch": 75,
+        "active_horizon": 5,
+        "train_loss": 0.16936245739938885,
+        "val_loss": 0.07969629764556885,
+        "val_5step_final_rmse_px": 31.683338165283203
+      },
+      {
+        "epoch": 100,
+        "active_horizon": 5,
+        "train_loss": 0.1543428523649591,
+        "val_loss": 0.07790166884660721,
+        "val_5step_final_rmse_px": 31.587160110473633
+      },
+      {
+        "epoch": 125,
+        "active_horizon": 5,
+        "train_loss": 0.14397118201319806,
+        "val_loss": 0.06679970026016235,
+        "val_5step_final_rmse_px": 29.20785903930664
+      },
+      {
+        "epoch": 150,
+        "active_horizon": 5,
+        "train_loss": 0.13775887712033244,
+        "val_loss": 0.07164037227630615,
+        "val_5step_final_rmse_px": 30.896753311157227
+      },
+      {
+        "epoch": 175,
+        "active_horizon": 5,
+        "train_loss": 0.13316577591196171,
+        "val_loss": 0.0662648156285286,
+        "val_5step_final_rmse_px": 29.02721405029297
+      },
+      {
+        "epoch": 200,
+        "active_horizon": 5,
+        "train_loss": 0.1302826750542448,
+        "val_loss": 0.06943561136722565,
+        "val_5step_final_rmse_px": 30.401844024658203
+      },
+      {
+        "epoch": 220,
+        "active_horizon": 5,
+        "train_loss": 0.12936352710501484,
+        "val_loss": 0.066498301923275,
+        "val_5step_final_rmse_px": 29.407958984375
+      }
+    ],
+    [
+      {
+        "epoch": 1,
+        "active_horizon": 1,
+        "train_loss": 0.2393929159643602,
+        "val_loss": 0.2711491882801056,
+        "val_5step_final_rmse_px": 88.77902221679688
+      },
+      {
+        "epoch": 25,
+        "active_horizon": 1,
+        "train_loss": 0.1447212614634447,
+        "val_loss": 0.18917767703533173,
+        "val_5step_final_rmse_px": 67.8366470336914
+      },
+      {
+        "epoch": 50,
+        "active_horizon": 5,
+        "train_loss": 0.19169547158422456,
+        "val_loss": 0.09622348099946976,
+        "val_5step_final_rmse_px": 36.1575927734375
+      },
+      {
+        "epoch": 75,
+        "active_horizon": 5,
+        "train_loss": 0.17056566934836231,
+        "val_loss": 0.07596717774868011,
+        "val_5step_final_rmse_px": 31.482402801513672
+      },
+      {
+        "epoch": 100,
+        "active_horizon": 5,
+        "train_loss": 0.15644212187726475,
+        "val_loss": 0.07549678534269333,
+        "val_5step_final_rmse_px": 31.681427001953125
+      },
+      {
+        "epoch": 125,
+        "active_horizon": 5,
+        "train_loss": 0.1456120378820891,
+        "val_loss": 0.07129674404859543,
+        "val_5step_final_rmse_px": 30.855798721313477
+      },
+      {
+        "epoch": 150,
+        "active_horizon": 5,
+        "train_loss": 0.13898568653123602,
+        "val_loss": 0.06725193560123444,
+        "val_5step_final_rmse_px": 29.381053924560547
+      },
+      {
+        "epoch": 175,
+        "active_horizon": 5,
+        "train_loss": 0.13411296189543828,
+        "val_loss": 0.06522056460380554,
+        "val_5step_final_rmse_px": 29.051517486572266
+      },
+      {
+        "epoch": 200,
+        "active_horizon": 5,
+        "train_loss": 0.13073814398525696,
+        "val_loss": 0.06576395034790039,
+        "val_5step_final_rmse_px": 29.586090087890625
+      },
+      {
+        "epoch": 220,
+        "active_horizon": 5,
+        "train_loss": 0.13032899386107677,
+        "val_loss": 0.06572498381137848,
+        "val_5step_final_rmse_px": 29.443954467773438
+      }
+    ]
+  ]
+}
