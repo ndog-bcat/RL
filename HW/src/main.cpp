@@ -1,3 +1,5 @@
+// Wi-Fi/HTTP build (env esp32dev). The USB serial build is main_usbver.cpp (env usbver).
+#ifndef USBVER
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
@@ -9,12 +11,9 @@
 
 constexpr int MOTOR_A = 25;
 constexpr int MOTOR_B = 26;
-// Motor PWM carrier (TC618CS inputs on GPIO25/26). The Arduino-ESP32 3.x default is 1 kHz, which
-// whines audibly at partial duty (PWM 180-195). The toy dynamics model was recorded at 1 kHz, so a
-// different carrier needs a speed re-check before trusting the simulator (env esp32dev_quiet).
-#ifndef MOTOR_PWM_HZ
-#define MOTOR_PWM_HZ 1000
-#endif
+// Motor PWM carrier (TC618CS inputs on GPIO25/26). The toy dynamics model, the simulator and every
+// trained policy assume 1 kHz (the Arduino-ESP32 default); another carrier changes PWM -> speed.
+constexpr int MOTOR_PWM_HZ = 1000;
 constexpr int BUTTON = 27;
 constexpr unsigned long TIMEOUT_MS = 1500;
 WebServer server(80);
@@ -53,6 +52,7 @@ RTC_NOINIT_ATTR uint32_t persistReconnects;
 RTC_NOINIT_ATTR uint32_t persistGaps;
 RTC_NOINIT_ATTR uint32_t persistMinFreeHeap;
 RTC_NOINIT_ATTR uint32_t persistUptimeMs;
+RTC_NOINIT_ATTR uint32_t persistQuickChain;
 RestartCause bootCause = RestartCause::None;
 uint32_t selfRestarts = 0;      // consecutive self-restarts without a power-on/EN reset
 uint32_t prevDisconnects = 0;   // previous boot's counters, valid only after a self-restart
@@ -61,6 +61,7 @@ uint32_t prevReconnects = 0;
 uint32_t prevGaps = 0;
 uint32_t prevMinFreeHeap = 0;
 uint32_t prevUptimeMs = 0;
+uint32_t quickChain = 0;        // boots in a row, after self-restarts, that never established a link
 bool gapLogged = false;
 
 const char* resetReasonName(esp_reset_reason_t reason) {
@@ -166,6 +167,8 @@ void handleStatus() {
     output += "\"link_reconnects\":" + String(linkGuard.reconnectCount()) + ",";
     output += "\"self_restart_cause\":\"" + String(restartCauseName(bootCause)) + "\",";
     output += "\"self_restarts\":" + String(selfRestarts) + ",";
+    output += "\"quick_restart_armed\":" + String(linkGuard.quickRestartArmed() ? "true" : "false") + ",";
+    output += "\"quick_chain\":" + String(quickChain) + ",";
     output += "\"prev_wifi_disconnects\":" + String(prevDisconnects) + ",";
     output += "\"prev_wifi_last_reason\":" + String(prevLastReason) + ",";
     output += "\"prev_link_reconnects\":" + String(prevReconnects) + ",";
@@ -182,7 +185,10 @@ void handleStatus() {
         ",\"wifi_down_restart_ms\":" + String(WIFI_DOWN_RESTART_MS) +
         ",\"gap_ms\":" + String(GAP_MS) +
         ",\"flap_window_ms\":" + String(FLAP_WINDOW_MS) +
-        ",\"flap_restart_ms\":" + String(FLAP_RESTART_MS) + "}";
+        ",\"flap_restart_ms\":" + String(FLAP_RESTART_MS) +
+        ",\"established_ms\":" + String(ESTABLISHED_MS) +
+        ",\"link_lost_restart_ms\":" + String(LINK_LOST_RESTART_MS) +
+        ",\"quick_chain_max\":" + String(QUICK_CHAIN_MAX) + "}";
     output += "}";
     server.send(200, "application/json", output);
 }
@@ -238,7 +244,9 @@ void loadPersistedLinkState() {
         prevGaps = persistGaps;
         prevMinFreeHeap = persistMinFreeHeap;
         prevUptimeMs = persistUptimeMs;
+        quickChain = persistQuickChain;
     }
+    linkGuard.armQuickRestart(restartedByUs && quickChain < QUICK_CHAIN_MAX);
     persistMagic = 0;  // Consumed; a later power-on/EN must not reuse stale values.
 }
 
@@ -253,6 +261,7 @@ void selfRestart(RestartCause cause) {
     persistGaps = linkGuard.gapCount();
     persistMinFreeHeap = ESP.getMinFreeHeap();
     persistUptimeMs = millis();
+    persistQuickChain = linkGuard.linkEstablished() ? 0 : quickChain + 1;
     Serial.printf("T=%lu SELF_RESTART cause=%s silence_ms=%lu wifi_down_ms=%lu gaps=%lu "
                   "free_heap=%lu min_free_heap=%lu\n", millis(),
                   restartCauseName(cause), (unsigned long)linkGuard.httpSilenceMs(millis()),
@@ -349,3 +358,4 @@ void loop() {
     updateMotor();
     delay(1);
 }
+#endif  // !USBVER

@@ -147,11 +147,16 @@ def main():
     ap.add_argument('--source', type=Path, help='video file instead of the live camera (implies --dry-run)')
     ap.add_argument('--camera', type=int, default=0)
     ap.add_argument('--ip', default=None)
+    ap.add_argument('--usbver', metavar='PORT', default=None,
+                    help='drive the ESP32 over the USB serial cable (firmware env usbver), e.g. COM7, instead of Wi-Fi')
+    ap.add_argument('--usb-baud', type=int, default=None, help='usbver serial baud rate (default: dynamics.usbver.DEFAULT_BAUD)')
     ap.add_argument('--weights', type=Path, default=DEFAULT_WEIGHTS)
     ap.add_argument('--pivot-config', type=Path, help='JSON with manual_pivots and/or offsets (4x2 px)')
     ap.add_argument('--autostart', action='store_true', help='dry run only: start as soon as pivots are found')
-    ap.add_argument('--reboot-resume-delay', type=float, default=5.,
-                    help='seconds after a verified ESP32 reboot before resuming without R (as in the recorder)')
+    ap.add_argument('--reboot-resume-delay', type=float, default=0.,
+                    help='seconds after a verified ESP32 reboot before resuming without R. The recorder uses 5 s '
+                         'so a hand that pressed EN can leave the toy; on the rig the board restarts by itself, so '
+                         'resume at once (stop is still verified first). Use 5 when pressing EN by hand.')
     ap.add_argument('--manual-reboot-resume', action='store_true', help='an ESP32 reboot waits for R')
     ap.add_argument('--en-alert-after', type=float, default=30.,
                     help='seconds of lost communication before the EN alert (firmware self-recovery takes up to ~25 s)')
@@ -198,8 +203,16 @@ def main():
         from dynamics.alerts import OperatorAlerts, SoundPlayer
         from dynamics.logging import CSVLog, JSONLog
         from dynamics.raw_pwm import RAW_CONTROL_FIELDS, RawPWMMotorWorker
-        motor = RawPWMMotorWorker(JSONLog(out / 'commands.jsonl'), CSVLog(out / 'controls.csv', RAW_CONTROL_FIELDS),
-                                  ip=args.ip or ESP32_IP)
+        if args.usbver:
+            from functools import partial
+            from dynamics.usbver import DEFAULT_BAUD, UsbverClient
+            motor = RawPWMMotorWorker(JSONLog(out / 'commands.jsonl'), CSVLog(out / 'controls.csv', RAW_CONTROL_FIELDS),
+                                      ip=args.usbver,
+                                      client_factory=partial(UsbverClient, baud=args.usb_baud or DEFAULT_BAUD))
+            print(f'ESP32 link: USB serial {args.usbver} (usbver)', flush=True)
+        else:
+            motor = RawPWMMotorWorker(JSONLog(out / 'commands.jsonl'), CSVLog(out / 'controls.csv', RAW_CONTROL_FIELDS),
+                                      ip=args.ip or ESP32_IP)
         runner_log = JSONLog(out / 'runner_events.jsonl')
         resumer = RebootResumer(None if args.manual_reboot_resume else args.reboot_resume_delay, runner_log)
         alerts = OperatorAlerts(None if args.silent else SoundPlayer(voice=not args.no_voice),
@@ -239,6 +252,10 @@ def main():
         from rl.opener import Opener, OpenerConfig
         routine = Opener(OpenerConfig(segments=((1, 1.), (-1, .5)), pwm=args.periodic_pwm))
         routine.done, next_routine = True, args.periodic_s
+    # The routine waits while the toy is moving (a policy dodge in progress): starting it then
+    # interrupts the dodge and often reverses at full power right away, which has reset the ESP32.
+    ROUTINE_STILL_S = 1.
+    last_move_t, routine_deferred_at = -1e9, None
     # With --opener: no cat in view -> stop; still none after rewait_s -> opener again; a cat -> policy.
     last_cat_t, wait_since = None, None
     trans = dict(obs=[], act=[], rew=[], next_obs=[], pi_probs=[], mask=[], behavior_prob=[], control=[], override=[],
@@ -340,6 +357,7 @@ def main():
                     t_run = now - t_start
                     if routine is not None:  # the periodic routine restarts its clock too
                         routine.done, next_routine = True, t_run + args.periodic_s
+                        routine_deferred_at = None
                     if opener is not None:  # and the opener runs again, as at the start
                         opener.reset()
                         wait_since, last_cat_t = None, None
@@ -391,11 +409,21 @@ def main():
                                 runner_log.write(dict(event='opener_repeat', t=t_run))
                     else:
                         wait_since = None
+                if applied != 0 or np.linalg.norm(builder.toy_v) > builder.stop_speed:
+                    last_move_t = t_run
                 if routine is not None and routine.done and t_run >= next_routine:
-                    routine.reset()
-                    next_routine = t_run + args.periodic_s
-                    if runner_log is not None:
-                        runner_log.write(dict(event='routine_start', t=t_run))
+                    if t_run - last_move_t < ROUTINE_STILL_S:
+                        if routine_deferred_at is None:
+                            routine_deferred_at = t_run
+                            if runner_log is not None:
+                                runner_log.write(dict(event='routine_deferred', t=t_run, applied=applied))
+                    else:
+                        routine.reset()
+                        next_routine = t_run + args.periodic_s
+                        if runner_log is not None:
+                            runner_log.write(dict(event='routine_start', t=t_run, deferred_s=None if routine_deferred_at is None
+                                                  else round(t_run - routine_deferred_at, 2)))
+                        routine_deferred_at = None
                 if routine is not None and not routine.done:
                     control = 'routine'
                     opener_seg = routine.segment
@@ -504,6 +532,7 @@ def main():
             absent_s=args.absent_s if args.opener else None, rewait_s=args.rewait_s if args.opener else None,
             decision_dt=decision_dt, weights=str(args.weights), pivots_px=None if pivots.fixed is None else pivots.fixed.tolist(),
             homography=None if H is None else H.tolist(), decisions=k, transitions=len(trans['obs']), error=error,
+            esp_link=None if dry else ('usb:' + args.usbver if args.usbver else 'wifi'),
             esp_reboots=resumer.reboots if resumer else 0, automatic_reboot_resumes=resumer.resumes if resumer else 0),
             indent=2), encoding='utf-8')
         print('saved', out, '| decisions', k, '| transitions', len(trans['obs']), flush=True)
