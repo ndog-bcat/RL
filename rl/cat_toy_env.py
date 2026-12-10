@@ -108,7 +108,7 @@ VARIANT_I = dict(reversal=0., stop=0., budget_w=0., speed_per_min=tuple((p, 0.) 
 # KL / KH = movement cost x0.5 / x2 (hyperparameter comparison).
 MOVE_COST_PER_MIN = ((180, 3.), (195, 4.), (210, 6.), (225, 7.), (240, 8.), (255, 9.))  # catches per minute of driving
 K_VARIANTS = {'K': 1., 'KL': .5, 'KH': 2.}
-# Variant S = "dodge quick and short" (section 17). SN = S without the 0.4 s command hold: the hold has
+# Variant S = "dodge quick and short". SN = S without the 0.4 s command hold: the hold has
 # no hardware reason (the firmware only delays an opposite drive), so both are trained and compared.
 S_VARIANTS = ('S', 'SN', 'S2')
 FAST_LEAK_VARIANTS = {'S2': .15}  # S2 = S with the dodge bucket draining 0.15 laps/s (S: 0.1)
