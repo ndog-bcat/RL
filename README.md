@@ -91,7 +91,7 @@ python -m rl.real_runner --run runs/rl/ppo/snap_S2/seed1 --usbver COM10 --second
 
 기록은 `runs/rl/real/<시각>/`에 저장됩니다.
 - `decisions.csv`: 결정마다 한 줄
-- `transitions.npz`: 실기에서 모은 전이 데이터. 향후 과제로 시뮬레이션에서 학습한 정책을 실기 데이터로 추가학습하는 오프폴리시 PPO를 고려하고 있어, 실기 기록을 리플레이 버퍼처럼 쌓아 쓸 수 있도록 학습 코드에 바로 넣을 수 있는 형식으로 저장해 둡니다.
+- `transitions.npz`: 실기에서 모은 전이 데이터. 실기 데이터로 추가학습하는 것(오프폴리시 PPO 등)은 향후 과제이고, 지금은 그때 리플레이 버퍼로 쓸 수 있도록 필요한 정보를 함께 기록만 해 둡니다.
   - `obs`, `act`, `rew`, `next_obs`, `done`: DQN 리플레이 버퍼와 같은 형식의 (상태, 행동, 보상, 다음 상태, 종료)
   - `pi_probs`: 그 결정에서 정책의 행동 확률 분포 (마스크 적용)
   - `behavior_prob`: 기록된 행동을 실제로 고른 확률. 오프폴리시 PPO에서 확률 비율 π_θ(a|s) / behavior_prob의 분모로 씁니다.
@@ -99,6 +99,7 @@ python -m rl.real_runner --run runs/rl/ppo/snap_S2/seed1 --usbver COM10 --second
   - `segment_end`: 통신 끊김이나 실행 종료로 기록이 끊긴 마지막 전이(1). 다음 전이와 이어서 가치를 계산하지 않습니다.
   - `control`: 그 결정을 누가 내렸는지 (0 정책, 1 고정 루틴, 2 opener, 3 대기). 정책이 아닌 구간을 학습에서 걸러낼 때 씁니다.
   - `override`: 고른 행동이 마스크에 걸려 정지로 바꿔 보냈는지(1). 이때 `behavior_prob`은 원래 고른 행동의 확률이라 기록된 행동과 맞지 않으므로, 확률 비율 보정에서는 뺍니다.
+  - 학습에 쓸 때 주의: `obs`, `next_obs`는 정규화 전 값이라 정책 체크포인트(`model.pt`)의 `obs_rms`로 정규화해야 합니다. `rew`는 결정 시점마다(7.5Hz) 계산해서 시뮬레이션 보상과 스케일이 조금 다를 수 있습니다.
 
   기본 실행은 확률이 가장 높은 행동만 고르므로(greedy) `behavior_prob`이 항상 1이고, 상태마다 한 가지 행동만 기록됩니다. 이 데이터는 Q-learning(DQN)처럼 행동 확률이 필요 없는 학습에는 쓸 수 있지만, 확률 비율로 보정하는 오프폴리시 PPO에는 맞지 않습니다. 오프폴리시 PPO용 데이터는 `--sample-actions`를 붙여 정책 분포에서 행동을 뽑아 모읍니다 (이때 `behavior_prob` = `pi_probs[act]`).
 - `raw.avi`: 원본 영상
