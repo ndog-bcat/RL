@@ -161,7 +161,7 @@ def write_preview(scenes,path,slowdown=1.):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--model',type=Path,default=ROOT/'runs/dynamics/train/relative_transitions_v1/best_model.pt')
+    parser.add_argument('--model',type=Path,default=ROOT/'runs/dynamics/train/transition_context_v3/best_model.pt')
     parser.add_argument('--out',type=Path,default=None)
     parser.add_argument('--seconds',type=float,default=8.)
     parser.add_argument('--playback-speed',type=float,default=1.)

@@ -47,13 +47,14 @@ python -m pip install -r requirements-rl.txt
 python -m rl.ppo --seed 1 --tag snap_S2 --reward-variant S2 --episode-mix "0.35,0.15,0.2,0.1,0.2" --total-steps 3000000
 ```
 
-- `--reward-variant`: 보상 버전. 발표자료의 버전 이름(K, S, S2 …)과 같습니다.
+- `--reward-variant`: 보상 버전 (A, K, S, S2 등. 최종은 S2).
 - `--episode-mix`: 가상 에피소드 상황 비율.
 - 그 밖의 하이퍼파라미터는 `rl/ppo.py`의 `PPOConfig`에 있고, 모두 `--이름 값`으로 바꿀 수 있습니다 (예: `--lr 3e-4 --n-envs 8`).
 
-알고리즘 비교에 쓴 DQN:
+알고리즘 비교(PPO vs DQN)에 쓴 설정:
 
 ```
+python -m rl.ppo --seed 0 --tag main
 python -m rl.dqn --seed 0 --tag main
 ```
 
@@ -90,7 +91,7 @@ python -m rl.real_runner --run runs/rl/ppo/snap_S2/seed1 --usbver COM10 --second
 
 기록은 `runs/rl/real/<시각>/`에 저장됩니다.
 - `decisions.csv`: 결정마다 한 줄
-- `transitions.npz`: (상태, 행동, 보상, 다음 상태)와 행동 확률. 추후 오프폴리시 학습용입니다.
+- `transitions.npz`: (상태, 행동, 보상, 다음 상태)와 행동 확률
 - `raw.avi`: 원본 영상
 
 ## 4. 장난감 동역학 모델 (가상 환경의 장난감)

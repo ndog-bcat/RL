@@ -20,14 +20,14 @@ on the decision period). Unit: one catch = 1; a minute at PWM 255 = 5 catches.
     - variant C ("dodge"): same terms as A with VARIANT_C weights - PWM 240/255 much dearer
       (steeper speed curve, 1 min at 255 = 15 catches), reversals 5x cheaper, so 255 is kept
       for escapes and quick direction changes replace circling the loop.
-    - variant D ("budget", docs/rl_design_v2.md): play-oriented. Speed cost from a table that
+    - variant D ("budget"): play-oriented. Speed cost from a table that
       jumps at PWM 210, a high-speed budget h (laps driven at PWM >= 210, drains 1 lap / 10 s)
       penalised above 0.5 lap, cheap reversals, 2.5 s of free standing still. Hard limits are
       action masks (CommandGuard): no reversal within 0.7 s of the last one, no PWM >= 210 once
       h reaches 1 lap until it drains to 0.7. Observation gains h and time since last reversal.
       Optional `episode_mix` trains on short chase (cat placed just before a lunge) and idle
       episodes besides the 60 s continuous one; evaluation stays continuous.
-    - variant S ("snap", docs/rl_design_v2.md section 17): K's reward, situations and masks plus a
+    - variant S ("snap"): K's reward, situations and masks plus a
       DODGE-DISTANCE penalty for "dodge short" - d = laps driven, leaking 0.1 lap/s while the toy
       stands still; free up to 0.2 lap, then ((d - 0.2) / 0.3)^2 per second, capped at 1/s (= contact).
       Episodes as in K (approach 4-8 s).
@@ -101,7 +101,7 @@ VARIANT_F = dict(VARIANT_D, speed_per_min=((180, .5), (195, .8), (210, 4.), (225
 # outside the simulator: reversal gaps (hardware brownout / motor stutter on the rig) and the
 # high-speed budget (owner's observation: > 1 lap at PWM >= 210 and the cat loses interest).
 VARIANT_I = dict(reversal=0., stop=0., budget_w=0., speed_per_min=tuple((p, 0.) for p in (180, 195, 210, 225, 240, 255)))
-# Variant K = "mostly still, move only when needed" written into the reward (docs/rl_design_v2.md section 16):
+# Variant K = "mostly still, move only when needed" written into the reward:
 # catches + contact + a MOVEMENT cost on every nonzero PWM (dearer when faster); no stop penalty, no
 # reversal cost (the 0.7 s masks cover the hardware), no soft budget penalty (the 1-lap lock stays).
 # No threat gate in training. Cats only start a pursuit after seeing the toy move (CatConfig.interest_s).

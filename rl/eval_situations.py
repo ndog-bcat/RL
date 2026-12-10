@@ -1,11 +1,11 @@
-"""Per-situation evaluation (variant K, docs/rl_design_v2.md section 16).
+"""Per-situation evaluation (situations introduced with variant K).
 
 Each situation is run on its own with fixed seeds, and every toy step is split by the simulator's
 ground truth into "moving is needed" (a cat pursuing / about to, or the toy inside a resting cat's
 ambush range) and "not needed". The policy should stand still in the second and move in the first.
 
-    python -m rl.eval_situations --runs runs/rl/ppo/still_K/seed0 --baselines stop random
-    python -m rl.eval_situations --runs runs/rl/ppo/threat_mix/seed1 --variant K   (an older policy, K situations)
+    python -m rl.eval_situations --runs runs/rl/ppo/snap_S2/seed0 --baselines stop random
+    python -m rl.eval_situations --runs runs/rl/ppo/snap_S2/seed0 runs/rl/ppo/snap_S2/seed1 runs/rl/ppo/snap_S2/seed2 --variant S2
 
 Situations always use K's cat rule (k_situations=True), so older policies (e.g. H) are compared on the
 same situations; a run keeps its own observation layout, masks and gate (its config's reward variant).

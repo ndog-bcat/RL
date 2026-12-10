@@ -1,4 +1,4 @@
-"""모터 실험 규격에 따른 비차단 PWM 제어기 (docs/motor_control.md)."""
+"""모터 실험 규격에 따른 비차단 PWM 제어기."""
 
 from dataclasses import dataclass
 from enum import Enum, auto

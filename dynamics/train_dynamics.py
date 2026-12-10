@@ -329,7 +329,7 @@ def save_rollout_plot(out_path: Path, gt_mlp_trajs: list, ridge_trajs: list, hor
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Train cat-toy forward dynamics model with rollout loss")
-    parser.add_argument("--dataset", default="datasets/dynamics/train_sets/4dir_v1")
+    parser.add_argument("--dataset", default="datasets/dynamics/train_sets/transition_context_v3")
     parser.add_argument("--run-name", default=None)
     parser.add_argument("--history", type=int, default=5)
     parser.add_argument("--rollout-horizon", type=int, default=5)
@@ -342,7 +342,7 @@ def main() -> None:
     parser.add_argument("--weight-decay", type=float, default=2e-4)
     parser.add_argument("--ridge-alpha", type=float, default=10.0)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument('--representation',choices=(REPRESENTATION,TRANSITION_REPRESENTATION,LEGACY),default=REPRESENTATION)
+    parser.add_argument('--representation',choices=(REPRESENTATION,TRANSITION_REPRESENTATION,LEGACY),default=TRANSITION_REPRESENTATION)
     parser.add_argument('--validation-sessions',nargs='+',default=None)
     parser.add_argument('--prepare-only',action='store_true',help='Validate inputs and save preparation report without training')
     alignment=parser.add_mutually_exclusive_group()

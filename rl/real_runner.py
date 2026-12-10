@@ -1,4 +1,4 @@
-"""Run a simulation-trained policy on the real rig and log transitions (DRAFT, not yet run on hardware).
+"""Run a simulation-trained policy on the real rig and log transitions.
 
 Loop (every 2/15 s, same as training):
   camera frame -> YOLO (reo/oz/toy boxes) -> pivot homography to the floor plane
@@ -6,9 +6,9 @@ Loop (every 2/15 s, same as training):
 
 Safe first steps:
   1) Detection/state only, no motor, from a recorded video:
-       python -m rl.real_runner --run runs/rl/ppo/main/seed0 --dry-run --source path/to/video.mp4
+       python -m rl.real_runner --run runs/rl/ppo/snap_S2/seed1 --dry-run --source path/to/video.mp4
   2) Live camera, still no motor:   ... --dry-run
-  3) Live with motor (press F to start, Q/Esc to stop):   python -m rl.real_runner --run runs/rl/ppo/main/seed0
+  3) Live with motor (press F to start, Q/Esc to stop):   python -m rl.real_runner --run runs/rl/ppo/snap_S2/seed1
 
 Outputs in runs/rl/real/<timestamp>/: decisions.csv (one row per decision, incl.
 capture->command latency), transitions.npz (obs, action, reward, next_obs,

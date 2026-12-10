@@ -1,6 +1,6 @@
 """Evaluate trained policies and baselines on the same fixed evaluation seeds.
 
-    python -m rl.evaluate --runs runs/rl/ppo/base/seed0 runs/rl/dqn/base/seed0 --baselines random 255 stop
+    python -m rl.evaluate --runs runs/rl/ppo/snap_S2/seed0 runs/rl/ppo/snap_S2/seed1 --baselines random 255 stop
 
 Each run directory with model.pt gets eval.json (greedy policy). Baselines are
 written to runs/rl/baselines/<name>/eval.json. Evaluation seeds (10000+) are
